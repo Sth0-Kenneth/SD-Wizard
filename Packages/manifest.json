@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "com.unity.modules.imgui": "1.0.0",
+    "com.unity.inputsystem": "6.7.0"
+  }
+}
