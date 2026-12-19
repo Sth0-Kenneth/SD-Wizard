@@ -23,3 +23,6 @@
 Thumbs.db
 .DS_Store
 __pycache__/
+/Server/*.log
+/Server/*.pid
+/Server/*.status

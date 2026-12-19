@@ -18,43 +18,57 @@ namespace Sunspire
         public static void Check()
         {
             Duel g=Open();
-            Run(g,35,Keys.Strike,Keys.Ward);
-            Assert(g.players[1].life==100 && g.hits[0].label=="BLOCK","ward");
-            Run(g,35,Keys.None,Keys.Strike);
-            Assert(g.players[0].life==68,"lightning");
-            Run(g,1,Keys.Back);
-            int tick=g.ticks;
-            Run(g,100,Keys.Left);
-            Assert(g.mode==ScreenMode.Paused && tick==g.ticks,"pause");
+            foreach(Wizard p in g.players) Assert(new System.Collections.Generic.HashSet<int>(p.spells).Count==3,"random hand");
+            Wizard a=g.players[0], b=g.players[1];
+            a.pos.y=152;
+            g.Step(0,0,new Pointer{destination=new V(630,152)});
+            for(int i=0;i<240;i++) {
+                g.Step(0,0);
+                foreach(V c in Duel.Columns) Assert((a.pos-c).Length>=34.99f,"pillar path");
+            }
+            Assert((a.pos-new V(630,152)).Length<0.01,"arrival");
+            g=Open(); a=g.players[0]; b=g.players[1];
+            a.spells=new[]{0,1,4}; b.spells=new[]{0,2,5};
+            Pointer cast=new Pointer{aim=b.pos,down=true};
+            for(int i=0;i<90;i++) g.Step(0,0,cast);
+            Assert(a.charge==72 && g.shots.Count==0,"charge cap");
+            cast.down=false;
+            g.Step(0,0,cast);
+            Assert(g.shots[0].damage==42,"release");
+            Run(g,80);
+            Assert(b.life==58,"damage");
+            cast.down=true; cast.slot=2;
+            for(int i=0;i<25;i++) g.Step(0,0,cast);
+            Assert(g.shots.Count==4,"spray");
+            Run(g,40);
+            Assert(g.shots.Count==0,"spray ends");
+            g=Open();
+            g.players[0].spells=new[]{0,2,4};
+            g.players[1].spells=new[]{0,2,5};
+            Run(g,20,Keys.Bolt,Keys.Bolt);
+            Run(g,35);
+            Assert(g.shots.Count==0 && g.hits[0].label=="CLASH","spell collision");
+            Run(g,35,Keys.Ward,Keys.Ward);
+            Assert(g.players[1].life==100 && g.hits.Exists(h=>h.label=="BLOCK"),"ward");
+            Run(g,1500);
+            Assert(g.portals.Count==3,"maximum portals");
+            a=g.players[0];
+            a.pos=g.portals[0];
+            g.Step(0,0,new Pointer{slot=2});
+            Assert(g.portals.Count==2 && a.spells[0]==0 && a.spells[2]==4 &&
+                a.spells[1]!=2 && a.spells[1]!=0 && a.spells[1]!=4,"reroll selected");
+            Run(g,500);
+            Assert(g.portals.Count==3,"portal respawn");
+            int ticks=g.ticks;
+            Run(g,1,Keys.Back); Run(g,50);
+            Assert(g.mode==ScreenMode.Paused && g.ticks==ticks,"pause");
+            Run(g,1,Keys.Enter); Run(g,3600-g.ticks+104);
+            Assert(g.round==2 && g.score[0]==0 && g.score[1]==0,"timed draw");
+            g=Open(); g.players[0].spells=new[]{3,1,4};
+            for(int i=0;i<1600;i++) g.Step(i%30==0?Keys.Bolt:Keys.None,Keys.None);
+            Assert(g.mode==ScreenMode.Result && g.score[0]==2,"victory");
             Run(g,1,Keys.Enter);
-            Assert(g.mode==ScreenMode.Duel,"resume");
-            g=Open();
-            Run(g,35,Keys.Strike,Keys.Down);
-            Assert(g.players[1].life==100 && g.hits[0].label=="MISS","dodge");
-            g=Open();
-            g.players[0].pos.y=g.players[1].pos.y=152;
-            Run(g,100,Keys.Bolt);
-            Assert(g.players[1].life==100 && g.shots.Count<=1,"cover");
-            Run(g,80,Keys.Right);
-            Assert(g.players[0].pos.x<=221,"solid pillar");
-            g=Open();
-            Run(g,180,Keys.Left,Keys.Right);
-            Assert(g.players[0].pos.x==80 && g.players[1].pos.x==688,"bounds");
-            g=Open();
-            Run(g,440,Keys.Bolt,Keys.Bolt);
-            Assert(g.score[0]==0 && g.score[1]==0 && g.round==2,"draw");
-            g=Open();
-            Run(g,3600);
-            Assert(g.mode==ScreenMode.RoundOver && g.winner==-1,"time limit");
-            g=Open();
-            Run(g,1300,Keys.Bolt|Keys.Strike);
-            Assert(g.mode==ScreenMode.Result && g.score[0]==2,"match");
-            Run(g,1,Keys.Enter);
-            Assert(g.mode==ScreenMode.Countdown && g.score[0]==0 && g.players[0].life==100,"rematch");
-            Run(g,1,Keys.Back); Run(g,1,Keys.Menu);
-            Assert(g.mode==ScreenMode.Title,"main menu");
-            Run(g,1,Keys.Two); Run(g,425);
-            Assert(g.solo && g.players[0].life<100,"practice opponent");
+            Assert(g.mode==ScreenMode.Countdown && g.score[0]==0,"rematch");
         }
     }
 }

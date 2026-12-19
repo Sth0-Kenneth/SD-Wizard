@@ -1,57 +1,75 @@
 # SD wizard
 
-A top-down pixel-art duel for two players on one keyboard. Choose **VS CPU** to practice alone. The first wizard to win two rounds wins. Each round lasts 60 seconds. Knock out your rival or lead on health when time runs out. A tie awards no point.
+A top-down pixel-art duel for two players. Win two rounds to take the match. Knock out your rival or lead on health after 60 seconds. A tie awards no point.
 
-![SD wizard combat](Preview.png)
+![Fire spray in a network match](Preview.png)
 
-## Play on Windows
+## Play
 
-Open **Build/Unity/SD wizard.exe** in the original workspace. Keep the Unity player together with its data folder and libraries. To move the game to another PC, extract the complete Windows ZIP before launching. The Git repository excludes generated builds.
+Open **Build/Multiplayer/SD wizard.exe** in the project workspace or **SD wizard.exe** in the extracted Windows ZIP. Keep the data folder and libraries together. Use the arrows and Enter, or press a menu shortcut.
 
-Choose a mode with the up and down arrows, then press Enter. Press 1 for a local duel or 2 for CPU practice. Multiplayer is local only.
-
-| Action | Azure • P1 | Ember • P2 |
+| Menu | Mode | Players |
 | --- | --- | --- |
-| Move | W A S D | Arrow keys |
-| Bolt | F | J or Numpad 1 |
-| Strike | G | K or Numpad 2 |
-| Ward | H | L or Numpad 3 |
+| 1 | Local duel | Two people sharing one PC |
+| 2 | VS CPU | Practice alone |
+| 3 | LAN / Online | Two devices connected to the same PHP server |
 
-All spells aim automatically. Hold a key to repeat a spell as its cooldown expires. Try the numpad bindings if your keyboard misses simultaneous presses.
+## Controls
 
-- **Bolt** deals 14 damage. It flies straight at the opponent's position at cast time. Dodge sideways or take cover behind a pillar.
-- **Strike** marks the ground under the opponent. After 0.58 seconds it deals 32 damage inside the ring, even behind cover.
-- **Ward** blocks all damage for 0.87 seconds and recovers in 4.4 seconds.
+| Action | Mouse player or either network player | Second player sharing the PC |
+| --- | --- | --- |
+| Move | Right-click a destination or use WASD | Arrow keys |
+| Select | 1, 2, 3 | J, K, L select and cast |
+| Aim and cast | Aim with the pointer, left-click to cast | Auto-aim at the other wizard |
+| Charge or spray | Hold the left button | Hold the slot key |
 
-Press Esc for the pause screen and controls. Enter resumes or starts a rematch. M returns to the title from pause or results. F11 toggles fullscreen. Esc quits at the title.
+F, G and H are optional auto-aim shortcuts for the mouse player. The gold frame marks your selected spell. Escape pauses offline play or leaves a network match. F11 toggles fullscreen on Windows.
 
-## Unity
+## Spells and portals
 
-Use Unity 6000.7.0f1 with Windows build support and an active Editor license. Open this repository as a project, open **Assets/Arena.unity** and press Play. The camera and 768 × 432 point-filtered surface are created at runtime. The keyboard code supports both Unity input backends.
+Each wizard starts with three distinct random spells from the pool below. The hand carries over between rounds. A new match deals new hands. Select the slot you want to replace, then walk into a purple portal. The portal disappears and gives you a different spell you did not already have. A maximum of three portals can be active. The first appears after 3–6 seconds. Further spawns are 4.5–8 seconds apart while space is available.
 
-Select **SD wizard → Build Windows demo** in Unity or close the Editor and run the following from the repository root in PowerShell.
+| Spell | How it works |
+| --- | --- |
+| Fireball | Tap and release for 14 damage. Hold for up to 1.2 seconds and release for up to 42 damage. The charge meter shows power. |
+| Flame | Hold to fire a short-range stream. Each hit deals 4 damage. |
+| Frost | Hold to spray ice. Each hit deals 3 damage and slows movement for half a second. |
+| Shard | Click for a fast projectile that deals 11 damage. |
+| Strike | Click to mark the cursor position. A lightning strike deals 32 damage inside the ring after 0.58 seconds. |
+| Ward | Click for 0.87 seconds of protection. |
+
+Opposing projectiles cancel on contact. A detonating strike clears opposing shots inside its ring. Simultaneous overlapping strikes cancel each other. Pillars block projectiles. The wizards and spell artwork use static frames.
+
+## Host a match
+
+Run **Server/Start LAN.cmd** on the host PC. Open LAN / Online on both PCs. The host presses Enter with an empty room code. The guest types the host's private LAN address from the PHP window, presses Tab, enters the six-character code and presses Enter. Delete clears a field. Both players can use a mouse.
+
+For internet play, use **Server/Start local.cmd** behind a secure WebSocket proxy. Both players enter the same WSS address. The [server guide](Server/README.md) includes setup, connection details and the protocol.
+
+## Build and package
+
+Use Unity 6000.7.0f1 with Windows and Web build support. Open **Assets/Arena.unity** and press Play to run in the Editor. Close the Editor before running these from the project root in PowerShell.
 
 ```powershell
 .\Tools\BuildUnity.ps1
+.\Tools\BuildUnity.ps1 -Web
+python Tools/Package.py
 ```
 
-The Unity player goes into **Build/Unity/**. Keep the executable with its data directory and DLLs. The batch log goes to **Logs/Windows.log**.
+- **Build/SD wizard-Windows.zip** contains the Unity desktop client and PHP server source. The host needs PHP CLI.
+- **Build/SD wizard-PHP.zip** contains the standalone server folder and dependencies.
+- **Build/SD wizard-itch.zip** is the browser upload. Choose HTML game on itch.io, enable browser play and use a 960 × 540 embed. The client needs an external WSS server for online play. See [itch.io's HTML5 instructions](https://itch.io/docs/creators/html5).
 
-## Optional .NET demo and tests
+## Tests
 
-**Build/SD wizard.exe** is a separate Windows test build. It embeds the artwork and shares the Unity game's C# simulation and pixel renderer.
-
-On 64-bit Windows with .NET Framework 4.x, run the following in PowerShell.
-
-```powershell
-.\Tools\Desktop.ps1 -Check
-```
-
-The checks compile the desktop host, drive both players, verify damage, cooldown behavior, cover, dodging, wards, draws, pause, victory, rematch and CPU play, and write screen captures under **Logs/**.
+- `.\Tools\Desktop.ps1 -Check` runs the offline C# simulation and rendering checks through the auxiliary Windows .NET host.
+- `php Tools/test-arena.php` checks server rules without starting a listener.
+- `node Tools/run-tests.mjs` uses Node 22+ and PHP to run an isolated two-client match on loopback.
+- `node Tools/run-tests.mjs --web` additionally requires Chrome, playwright-core and the built Web player. It drives the browser through movement, slot selection, casting and portal pickup.
 
 ## Project files
 
-- **Assets/Scripts/Duel.cs** holds the 60 Hz match rules, collisions and CPU controls.
+- **Assets/Scripts/Duel.cs** and **Spells.cs** hold the 60 Hz match rules, collisions and CPU controls.
 - **Assets/Scripts/ArenaView.cs** and **Canvas.cs** draw the same game in both hosts.
 - **Assets/Scripts/SunspireGame.cs** handles the Unity camera, input, texture and display.
 - **Assets/Editor/BuildDemo.cs** configures pixel imports and the Unity build.

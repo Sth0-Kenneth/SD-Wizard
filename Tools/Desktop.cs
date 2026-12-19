@@ -46,8 +46,30 @@ namespace Sunspire
             ClientSize=new Size(16*units,9*units);
             loop.Interval=8;
             loop.Tick+=(s,e)=>Advance();
-            Deactivate+=(s,e)=>{a=b=tapsA=tapsB=Keys.None; duel.Pause();};
+            Deactivate+=(s,e)=>{a=b=tapsA=tapsB=Keys.None; casting=false; pointer=new Pointer(); duel.Pause();};
             Shown+=(s,e)=>{clock.Start(); loop.Start();};
+        }
+        Pointer pointer;
+        bool casting;
+        void Aim(MouseEventArgs e)
+        {
+            int w=Math.Min(ClientSize.Width,ClientSize.Height*16/9), h=w*9/16;
+            if(w<=0 || h<=0) return;
+            pointer.aim=new V((e.X-(ClientSize.Width-w)/2)*768f/w,(e.Y-(ClientSize.Height-h)/2)*432f/h);
+            duel.cursor=pointer.aim;
+        }
+        protected override void OnMouseMove(MouseEventArgs e) { Aim(e); }
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            Aim(e);
+            if(pointer.aim.y<44 || pointer.aim.y>387) return;
+            if(e.Button==MouseButtons.Right) pointer.destination=pointer.aim;
+            if(e.Button==MouseButtons.Left) casting=pointer.down=true;
+        }
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            Aim(e);
+            if(e.Button==MouseButtons.Left) casting=false;
         }
         void Advance()
         {
@@ -56,7 +78,8 @@ namespace Sunspire
             if(acc<1.0/60) return;
             while(acc>=1.0/60)
             {
-                duel.Step(a|tapsA,b|tapsB);
+                duel.Step(a|tapsA,b|tapsB,pointer);
+                pointer.ClearEdges(); pointer.down=casting;
                 tapsA=tapsB=Keys.None;
                 acc-=1.0/60;
             }
@@ -74,6 +97,7 @@ namespace Sunspire
                 else { FormBorderStyle=FormBorderStyle.Sizable; Bounds=normal; }
                 full=!full;
             }
+            if(down && k>=Input.D1 && k<=Input.D3) pointer.slot=(int)k-(int)Input.D0;
             Keys p=Keys.None,q=Keys.None;
             switch(k)
             {
@@ -130,18 +154,17 @@ namespace Sunspire
             for(int i=0;i<39;i++) duel.Step(a,b);
             if(duel.players[0].pos.x<250 || duel.players[1].pos.x>518) throw new Exception("Movement");
             HandleKey(Input.D,false); HandleKey(Input.Left,false);
-            HandleKey(Input.F,true); HandleKey(Input.J,true);
-            for(int i=0;i<41;i++) duel.Step(a,b);
-            if(duel.players[0].life!=86 || duel.players[1].life!=86) throw new Exception("Duel");
-            SaveFrame("Impact");
-            HandleKey(Input.K,true); HandleKey(Input.L,true);
-            for(int i=0;i<11;i++) duel.Step(a,b);
+            duel.players[0].spells=new[]{0,1,2};
+            duel.players[1].spells=new[]{3,4,5};
+            for(int i=0;i<72;i++) duel.Step(Keys.None,Keys.None,new Pointer{aim=new V(508,232),down=true});
+            duel.portals.Add(new V(168,140));
+            duel.portals.Add(new V(597,315));
+            duel.cursor=new V(489,214);
+            duel.Step(Keys.None,Keys.Strike,new Pointer{aim=new V(508,232)});
+            for(int i=0;i<15;i++) duel.Step(Keys.None,Keys.None);
             SaveFrame("Duel");
             duel.Pause();
             SaveFrame("Pause");
-            duel.Start(false);
-            for(int i=0;i<1450;i++) duel.Step(Keys.Strike|Keys.Bolt, Keys.None);
-            SaveFrame("Result");
             Rules.Check();
         }
         [STAThread] static int Main(string[] args)

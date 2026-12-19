@@ -12,9 +12,11 @@ namespace Sunspire
         readonly Duel duel=new Duel();
         readonly byte[] buffer=new byte[Canvas.W*Canvas.H*4];
         ArenaView view;
+        NetworkMatch network;
         Texture2D surface;
         float accumulated;
         Keys pendingA, pendingB;
+        Pointer pointer;
 
         static Art LoadArt(string name)
         {
@@ -39,16 +41,18 @@ namespace Sunspire
             cam.backgroundColor=new Color32(12,11,28,255);
             cam.cullingMask=0;
             Application.targetFrameRate=60;
+            Application.runInBackground=true;
+            network=new NetworkMatch(duel);
             view=new ArenaView(LoadArt);
-            surface=new Texture2D(Canvas.W,Canvas.H,TextureFormat.BGRA32,false);
+            surface=new Texture2D(Canvas.W,Canvas.H,TextureFormat.RGBA32,false);
             surface.filterMode=FilterMode.Point;
             surface.wrapMode=TextureWrapMode.Clamp;
             Redraw();
         }
-        void OnDestroy() { if(surface) Destroy(surface); }
+        void OnDestroy() { network?.Dispose(); if(surface) Destroy(surface); }
         void OnApplicationFocus(bool focused)
         {
-            if(!focused && view!=null) { duel.Pause(); pendingA=pendingB=Keys.None; Redraw(); }
+            if(!focused && view!=null) { if(!network.Active) duel.Pause(); pendingA=pendingB=Keys.None; pointer=new Pointer(); Redraw(); }
         }
         void ReadInput()
         {
@@ -100,18 +104,55 @@ namespace Sunspire
             if(Input.GetKeyDown(KeyCode.F11)) Screen.fullScreen=!Screen.fullScreen;
 #endif
         }
+        void ReadPointer()
+        {
+            if(!Application.isFocused || duel.lobby ||
+                (duel.mode!=ScreenMode.Duel && duel.mode!=ScreenMode.Countdown)) return;
+            float scale=Mathf.Min(Screen.width/(float)Canvas.W,Screen.height/(float)Canvas.H);
+            Vector3 m=Input.mousePosition;
+            float x=(m.x-Screen.width*.5f)/scale+Canvas.W*.5f;
+            float y=(Screen.height*.5f-m.y)/scale+Canvas.H*.5f;
+            bool inside=x>=0 && x<Canvas.W && y>=44 && y<387;
+            pointer.aim=new V(Mathf.Clamp((int)x,1,767),Mathf.Clamp((int)y,44,386));
+            duel.cursor=inside?pointer.aim:new V();
+            if(Input.GetKeyDown(KeyCode.Alpha1)) pointer.slot=1;
+            if(Input.GetKeyDown(KeyCode.Alpha2)) pointer.slot=2;
+            if(Input.GetKeyDown(KeyCode.Alpha3)) pointer.slot=3;
+            if(inside && Input.GetMouseButtonDown(1)) pointer.destination=pointer.aim;
+            if(inside && (Input.GetMouseButton(0)||Input.GetMouseButtonDown(0))) pointer.down=true;
+        }
         void Update()
         {
             ReadInput();
+            ReadPointer();
+            if(network.Active)
+            {
+                network.Update(pendingA|pendingB,pointer);
+                pointer=new Pointer();
+                pendingA=pendingB=Keys.None;
+                accumulated=0;
+                Redraw();
+                return;
+            }
+            if(duel.mode==ScreenMode.Title && Input.GetKeyDown(KeyCode.Alpha3))
+            {
+                duel.choice=2;
+                duel.lobby=true;
+                pendingA=pendingB=Keys.None;
+                Redraw();
+                return;
+            }
             const float delta=1f/60f;
             accumulated+=Mathf.Min(.1f,Time.unscaledDeltaTime);
             if(accumulated<delta) return;
-            while(accumulated>=delta)
+            while(accumulated>=delta && !duel.lobby)
             {
-                duel.Step(pendingA,pendingB);
+                duel.Step(pendingA,pendingB,pointer);
+                pointer.ClearEdges();
                 accumulated-=delta;
             }
             pendingA=pendingB=Keys.None;
+            pointer=new Pointer();
             if(duel.quit)
             {
 #if UNITY_EDITOR
@@ -126,10 +167,17 @@ namespace Sunspire
         void Redraw()
         {
             view.Draw(duel);
-            // Unity's texture origin is bottom-left. Little-endian ARGB integers store BGRA bytes.
+            // Bottom-up RGBA works on both the browser and native graphics backends.
             const int stride=Canvas.W*4;
             for(int y=0;y<Canvas.H;y++)
-                Buffer.BlockCopy(view.pixels,y*stride,buffer,(Canvas.H-y-1)*stride,stride);
+            {
+                int dest=(Canvas.H-y-1)*stride;
+                for(int x=0;x<Canvas.W;x++) {
+                    int p=view.pixels[y*Canvas.W+x];
+                    buffer[dest++]=(byte)(p>>16); buffer[dest++]=(byte)(p>>8);
+                    buffer[dest++]=(byte)p; buffer[dest++]=255;
+                }
+            }
             surface.LoadRawTextureData(buffer);
             surface.Apply(false,false);
         }

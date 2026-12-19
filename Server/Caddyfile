@@ -1,0 +1,5 @@
+# Set SD_DOMAIN to your game server hostname and start PHP on loopback.
+{$SD_DOMAIN} {
+    reverse_proxy /duel 127.0.0.1:8787
+    respond 404
+}

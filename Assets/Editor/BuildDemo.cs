@@ -33,10 +33,24 @@ namespace Sunspire.Editor
             PlayerSettings.resizableWindow=true;
             PlayerSettings.SetIcons(UnityEditor.Build.NamedBuildTarget.Unknown,
                 new[]{AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Resources/Blue.png")},IconKind.Application);
-            var report=BuildPipeline.BuildPlayer(new[]{scene},"Build/Unity/SD wizard.exe",
+            var report=BuildPipeline.BuildPlayer(new[]{scene},"Build/Multiplayer/SD wizard.exe",
                 BuildTarget.StandaloneWindows64,BuildOptions.None);
             if(report.summary.result!=BuildResult.Succeeded)
                 throw new InvalidOperationException("Windows build failed. See the Editor log.");
+        }
+        [MenuItem("SD wizard/Build itch.io Web")]
+        public static void Web()
+        {
+            PlayerSettings.productName="SD wizard";
+            PlayerSettings.companyName="Sunspire";
+            PlayerSettings.defaultWebScreenWidth=960;
+            PlayerSettings.defaultWebScreenHeight=540;
+            PlayerSettings.WebGL.compressionFormat=WebGLCompressionFormat.Disabled;
+            PlayerSettings.WebGL.template="APPLICATION:Minimal";
+            var report=BuildPipeline.BuildPlayer(new[]{"Assets/Arena.unity"},"Build/Web",
+                BuildTarget.WebGL,BuildOptions.None);
+            if(report.summary.result!=BuildResult.Succeeded)
+                throw new InvalidOperationException("Web build failed. See the Editor log.");
         }
     }
 }

@@ -148,7 +148,7 @@ for name in ['Blue','Red']:
     idle=read(src/'Color-Variants'/name/'Actions'/'idle.png')
     save(crop(idle,0,64*(7 if name=='Blue' else 1),64,64),name)
 spell=read(src/'Starfall'/'Starfall.png')
-for name,row,col in [('Bolt',2,10),('Strike',11,6),('Ward',13,6),('Burst',2,14),('Portal',15,7)]:
+for name,row,col in [('Bolt',2,10),('Strike',11,6),('Ward',13,6),('Burst',2,14),('Portal',15,7),('Flame',0,8),('Frost',10,7),('Shard',9,8)]:
     save(crop(spell,col*64,row*64,64,64),name)
 # Gold title with a stepped contour and a dark extruded edge
 mask=Image.new('L',(480,90))
@@ -163,10 +163,10 @@ for y in range(90):
     color=pick(['#fff8c5']) if y<29 else '#ffe69a' if y<40 else '#ffc056' if y<51 else '#f69846'
     title.paste(color,(0,y,480,y+1),mask.crop((0,y,480,y+1)))
 save(title,'Title')
-images=['Blue','Red','Bolt','Strike','Ward','Burst','Portal','Pillar']
-preview=Image.new('RGBA',(64*8,80),'#191932')
+images=['Blue','Red','Bolt','Strike','Ward','Burst','Portal','Pillar','Flame','Frost','Shard']
+preview=Image.new('RGBA',(64*len(images),80),'#191932')
 for i,name in enumerate(images):
     preview.alpha_composite(read(out/(name+'.png')),(64*i,0))
     ImageDraw.Draw(preview).text((64*i+6,65),name)
-preview.resize((1024,160),0).save(root/'Logs'/'Contact.png')
+preview.resize((128*len(images),160),0).save(root/'Logs'/'Contact.png')
 read(out/'Blue.png').save(root/'Tools'/'Wizard.ico',sizes=[(64,64),(32,32),(16,16)])

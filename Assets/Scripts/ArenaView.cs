@@ -6,8 +6,8 @@ namespace Sunspire
     {
         const int Ink=0x101126, Paper=0xfff1ca, Gold=0xffcb69, Bronze=0xaa7040, Navy=0x202040,
             Blue=0x6bdfff, Red=0xff8471, Grey=0xb1b3d0, Dim=0x49476a;
-        static readonly string[] Spells={"Bolt","Strike","Ward"};
-        static readonly string[] Labels={"BOLT","STRIKE","WARD"};
+        static readonly string[] Spells={"Bolt","Flame","Frost","Shard","Strike","Ward"};
+        static readonly string[] Labels={"FIREBALL","FLAME","FROST","SHARD","STRIKE","WARD"};
         public ArenaView(Func<string,Art> load):base(load) {}
         void Frame(int x,int y,int w,int h,int line,int fill)
         {
@@ -53,22 +53,55 @@ namespace Sunspire
                 for(int j=-1;j<=1;j+=2) Star(x+61*j,283,6,Paper);
                 Image(left?"Blue":"Red",x,231,128);
                 Frame(x-68,311,136,25,c,Ink);
-                Text(left?"P1  /  AZURE":(g.choice==0?"P2  /  EMBER":"CPU  /  EMBER"),x,320,c,1,true,2);
+                Text(left?"P1  /  AZURE":(g.choice==1?"CPU  /  EMBER":"P2  /  EMBER"),x,320,c,1,true,2);
             }
-            Frame(259,171,250,156,Bronze,Ink);
-            Frame(263,175,242,148,Dim,Navy);
-            Text("CHOOSE A MODE",384,191,Gold,1,true,3);
-            for(int i=0;i<2;i++)
+            Frame(259,150,250,202,Bronze,Ink);
+            Frame(263,154,242,194,Dim,Navy);
+            Text("CHOOSE A MODE",384,169,Gold,1,true,3);
+            for(int i=0;i<(g.networkAvailable?3:2);i++)
             {
-                int y=211+44*i;
+                int y=188+44*i;
                 bool focus=g.choice==i;
                 Frame(276,y,216,35,focus?Paper:Dim,focus?Gold:Ink);
-                Text(i==0?"LOCAL DUEL":"VS CPU",384,y+11,focus?Ink:Grey,2);
+                Text(i==0?"LOCAL DUEL":i==1?"VS CPU":"LAN / ONLINE",384,y+11,focus?Ink:Grey,2);
                 if(focus) { Diamond(294,y+17,4,Ink); Diamond(474,y+17,4,Ink); }
             }
-            Text(g.choice==0?"TWO PLAYERS / ONE KEYBOARD":"ONE PLAYER / TRAINING",384,303,Paper);
+            Text(g.choice==0?"TWO PLAYERS / ONE KEYBOARD":g.choice==1?"ONE PLAYER / TRAINING":"TWO DEVICES / PHP SERVER",384,327,Paper);
             Frame(152,370,464,31,Dim,Ink);
             Text("UP / DOWN   SELECT       ENTER   PLAY       ESC   QUIT",384,382,Paper,1,true,2);
+        }
+        void Lobby(Duel g)
+        {
+            Darken();
+            Frame(146,47,476,338,Gold,Ink);
+            Image("Portal",384,49,62);
+            Text("LAN / ONLINE",384,89,Gold,3);
+            if(g.connecting)
+            {
+                Text(g.notice,384,153,Paper,2);
+                if(g.code.Length>0)
+                {
+                    Text("ROOM CODE",384,203,Grey,1,true,3);
+                    Text(g.code,384,228,Gold,4);
+                }
+                bool local=g.address.Contains("127.0.0.1") || g.address.ToLowerInvariant().Contains("localhost");
+                Text(local?"GIVE YOUR GUEST THIS CODE AND THE LAN ADDRESS":"SHARE THE SERVER ADDRESS AND ROOM CODE",384,283,Paper);
+                Text(local?"SEE THE PHP SERVER WINDOW FOR YOUR LAN ADDRESS":g.address.ToUpperInvariant(),384,309,Blue);
+                Text("ESC   CANCEL",384,353,Grey);
+                return;
+            }
+            Text("SERVER ADDRESS",178,134,Blue,1,false,2);
+            Frame(176,149,416,33,g.editingCode?Dim:Gold,Navy);
+            string addr=g.address.ToUpperInvariant();
+            if(addr.Length>64) addr=addr.Substring(addr.Length-64);
+            Text(addr+(!g.editingCode?"_":""),186,162,Paper,1,false);
+            Text("ROOM CODE    /    LEAVE EMPTY TO CREATE",178,202,Blue,1,false,2);
+            Frame(176,217,416,33,g.editingCode?Gold:Dim,Navy);
+            Text(g.code+(g.editingCode?"_":""),187,226,Paper,2,false);
+            Text(g.notice.Length>0?g.notice:"LAN  192.168.1.5:8787     ONLINE  WSS://GAME.EXAMPLE.COM",384,267,g.notice.Length>0?Red:Grey);
+            Frame(262,291,244,37,Paper,Gold);
+            Text(g.code.Length==0?"ENTER  CREATE ROOM":"ENTER  JOIN ROOM",384,303,Ink,2);
+            Text("TAB  SWITCH FIELD    CTRL-A  CLEAR    ESC  BACK",384,350,Paper,1,true,2);
         }
         void Fighter(Wizard w,int i,bool flip)
         {
@@ -81,6 +114,15 @@ namespace Sunspire
                 Ring(x,y-4,31,32,Gold,2);
                 Image("Ward",x,y-5,76);
             }
+            if(w.slow>0) Ring(x,y+19,25,8,Blue,2);
+            if(w.charge>0)
+            {
+                int dx=flip?-26:26;
+                if(i==1) dx=-dx;
+                Image("Bolt",x+dx,y,22+32*w.charge/Duel.FullCharge);
+                Box(x-22,y+29,44,6,Ink);
+                Box(x-20,y+31,40*w.charge/Duel.FullCharge,2,w.charge==Duel.FullCharge?Paper:Gold);
+            }
             Frame(x-11,y-48,23,13,Ink,Ink);
             Text("P"+(i+1),x,y-45,c);
             Diamond(x,y-33,3,c);
@@ -90,19 +132,21 @@ namespace Sunspire
             foreach(Shot s in g.shots)
             {
                 V aim=s.speed.Unit;
+                bool hot=s.kind<=1;
                 for(int j=1;j<=4;j++)
                 {
-                    V p=s.pos-aim*(6*j);
-                    Diamond((int)p.x,(int)p.y,5-j,j%2==0?Gold:0xff6241);
+                    V p=s.pos-aim*(5*j);
+                    Diamond((int)p.x,(int)p.y,5-j,hot?(j%2==0?Gold:0xff6241):(j%2==0?Blue:Paper));
                 }
-                Image("Bolt",(int)s.pos.x,(int)s.pos.y,31);
+                if(s.kind==0) Image("Bolt",(int)s.pos.x,(int)s.pos.y,s.radius*4);
+                else Directed(Spells[s.kind],s.pos,s.speed,s.kind==3?50:38);
             }
             foreach(Hit h in g.hits)
             {
                 int x=(int)h.pos.x, y=(int)h.pos.y;
                 if(h.time>24)
                 {
-                    Image(h.lightning?"Strike":"Burst",x,y-(h.lightning?34:0),h.lightning?99:72);
+                    Image(h.label=="REROLL"?"Portal":h.lightning?"Strike":"Burst",x,y-(h.lightning?34:0),h.lightning?99:72);
                     for(int j=0;j<8;j++) Star(x+(int)(Math.Cos(j*Math.PI/4)*32),y+(int)(Math.Sin(j*Math.PI/4)*32),4,Gold);
                 }
                 if(h.label.Length==0) continue;
@@ -125,7 +169,7 @@ namespace Sunspire
                 int x=left?19:459;
                 Wizard w=g.players[i];
                 int color=left?Blue:Red;
-                Text(left?"P1  AZURE":(g.solo?"CPU  EMBER":"P2  EMBER"),x,8,color,1,false,2);
+                Text((left?"P1  AZURE":(g.solo?"CPU  EMBER":"P2  EMBER"))+(g.seat==i?"  / YOU":""),x,8,color,1,false,2);
                 Text(w.life+" / 100",x+165,8,Paper);
                 for(int n=0;n<2;n++)
                 {
@@ -144,23 +188,41 @@ namespace Sunspire
                 int start=left?9:435;
                 for(int n=0;n<3;n++)
                 {
-                    int bx=start+n*108, cd=w.cooldown[n];
-                    Frame(bx,395,101,29,cd>0?Dim:color,Navy);
-                    Image(Spells[n],bx+17,409,31);
+                    int bx=start+n*108, cd=w.cooldown[n], kind=w.spells[n];
+                    bool selected=n==w.selected;
+                    Frame(bx,395,101,29,selected?Gold:cd>0?Dim:color,selected?0x453451:Navy);
+                    if(selected) Diamond(bx+50,393,4,Gold);
+                    Image(Spells[kind],bx+17,409,31);
                     Frame(bx+34,402,15,14,cd>0?Grey:color,Ink);
-                    Text((left?"FGH":"JKL")[n].ToString(),bx+41,406,Paper);
-                    Text(cd>0?((cd+5)/6*0.1).ToString("0.0",System.Globalization.CultureInfo.InvariantCulture):Labels[n],
+                    Text((g.seat>=0?(g.seat==i?"123":"---"):left?"123":g.solo?"---":"JKL")[n].ToString(),bx+41,406,Paper);
+                    Text(cd>12?((cd+5)/6*0.1).ToString("0.0",System.Globalization.CultureInfo.InvariantCulture):Labels[kind],
                          bx+74,406,cd>0?Grey:Paper);
-                    Box(bx+4,421,93*(Duel.Recovery[n]-cd)/Duel.Recovery[n],2,color);
+                    Box(bx+4,421,93*(Duel.Recovery[kind]-cd)/Duel.Recovery[kind],2,color);
                 }
             }
-            Text("ESC",384,399,Gold); Text("PAUSE",384,413,Grey);
+            Text("ESC",384,399,Gold); Text(g.seat>=0?"LEAVE":"PAUSE",384,413,Grey);
         }
         public void Draw(Duel g)
         {
             Array.Copy(art["Courtyard"].pixels,pixels,pixels.Length);
             foreach(V p in Duel.Columns) Image("Pillar",(int)p.x,(int)p.y-18);
+            if(g.lobby) { Lobby(g); return; }
             if(g.mode==ScreenMode.Title) { Menu(g); return; }
+            foreach(V p in g.portals)
+            {
+                int x=(int)p.x,y=(int)p.y;
+                Ring(x,y,27,27,Ink,3); Ring(x,y,27,27,0xb38aff,2);
+                Image("Portal",x,y,55);
+                Star(x+21,y-19,5,Paper);
+                Frame(x-21,y+22,43,12,0xb38aff,Ink);
+                Text("REROLL",x,y+25,Paper);
+            }
+            Wizard local=g.players[g.seat<0?0:g.seat];
+            if(local.destination.x>0)
+            {
+                int x=(int)local.destination.x,y=(int)local.destination.y;
+                Ring(x,y,10,6,Ink,3); Ring(x,y,10,6,Gold,2); Diamond(x,y,3,Paper);
+            }
             foreach(Storm s in g.storms)
             {
                 int x=(int)s.pos.x,y=(int)s.pos.y;
@@ -175,13 +237,20 @@ namespace Sunspire
             Fighter(g.players[first],first,flip);
             Fighter(g.players[1-first],1-first,flip);
             if(g.mode!=ScreenMode.Result) Effects(g);
+            if(g.mode==ScreenMode.Duel && g.cursor.x>0)
+            {
+                int x=(int)g.cursor.x,y=(int)g.cursor.y;
+                Ring(x,y,8,8,Ink,2); Ring(x,y,8,8,Paper);
+                for(int n=-1;n<=1;n+=2) { Box(x-1,y+10*n,3,2,Gold); Box(x+10*n,y-1,2,3,Gold); }
+            }
             HUD(g);
             switch(g.mode)
             {
                 case ScreenMode.Countdown:
                     Band("READY   "+((g.remaining+44)/45),200,200);
-                    Frame(244,244,280,30,Gold,Ink);
-                    Text(g.solo?"WASD TO MOVE   /   AIM IS AUTOMATIC":"P1  WASD    /    P2  ARROWS    /    AUTO AIM",384,256,Paper);
+                    Frame(213,244,342,45,Gold,Ink);
+                    Text("RIGHT CLICK MOVE   /   1 2 3 SELECT   /   LEFT CAST",384,254,Paper);
+                    Text(g.seat>=0?"YOU ARE P"+(g.seat+1)+"   /   HOLD FOR FIREBALL OR SPRAY":g.solo?"TOUCH A PORTAL TO REROLL THE SELECTED SLOT":"P2   ARROWS TO MOVE   /   J K L CAST",384,271,Gold);
                     break;
                 case ScreenMode.Duel:
                     if(g.ticks<33) Band("DUEL!",105,132);
@@ -194,19 +263,13 @@ namespace Sunspire
                     Frame(176,81,416,270,Gold,Ink);
                     Text("PAUSED",384,104,Gold,3);
                     Text("FIRST TO TWO ROUNDS   /   60 SECONDS EACH",384,143,Paper,1,true,2);
-                    Text("P1   WASD",277,167,Blue,1,true,2);
-                    Text("P2   ARROWS",491,167,Red,1,true,2);
-                    string[] tips={"14 DAMAGE   /   BLOCKED BY STONE","32 DAMAGE   /   DODGE THE RING","BLOCK ALL HITS FOR 0.87 SECONDS"};
-                    for(int n=0;n<3;n++)
-                    {
-                        int y=199+n*29;
-                        Image(Spells[n],214,y+3,29);
-                        Text("FGH"[n].ToString(),240,y,Blue);
-                        Text("JKL"[n].ToString(),259,y,Red);
-                        Text(Labels[n],295,y,Gold);
-                        Text(tips[n],341,y,Paper,1,false);
-                    }
-                    Text("AUTO AIM    /    HOLD A KEY TO REPEAT",384,285,Grey);
+                    Text("RIGHT CLICK MOVE    /    LEFT CLICK CAST",384,166,Blue);
+                    Text("1 2 3 SELECT      P2 ARROWS AND J K L",384,186,Paper);
+                    Text("FIREBALL    HOLD TO CHARGE THEN RELEASE",384,214,Gold);
+                    Text("FLAME AND FROST    HOLD TO SPRAY",384,234,Gold);
+                    Text("SHARD AND STRIKE    CLICK TO AIM",384,254,Paper);
+                    Text("WARD    BLOCK INCOMING MAGIC",384,274,Paper);
+                    Text("PORTAL    REROLL THE SELECTED SLOT",384,294,0xd5b0ff);
                     Text("ENTER   RESUME      M   MAIN MENU",384,320,Paper,1,true,2);
                     break;
                 case ScreenMode.Result:
@@ -215,7 +278,7 @@ namespace Sunspire
                     Image("Portal",384,136,54);
                     Text((g.winner==0?"AZURE":"EMBER")+" WINS!",384,175,Gold,3);
                     Text(g.score[0]+"  -  "+g.score[1],384,211,Paper,2);
-                    Text("ENTER   REMATCH",384,249,Paper,1,true,2);
+                    Text(g.voted?"WAITING FOR RIVAL":"ENTER   REMATCH",384,249,Paper,1,true,2);
                     Text("M   MAIN MENU",384,269,Grey,1,true,2);
                     break;
             }
