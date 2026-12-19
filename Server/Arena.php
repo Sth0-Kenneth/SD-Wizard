@@ -34,7 +34,7 @@ final class Arena
             $pool=range(0,5);
             shuffle($pool);
             $this->players[]=(object)['pos'=>['x'=>$x,'y'=>232],'life'=>100,'shield'=>0,'cooldown'=>[0,0,0],
-                'destination'=>['x'=>0,'y'=>0], 'slow'=>0, 'charge'=>0, 'selected'=>0,
+                'destination'=>['x'=>0,'y'=>0], 'motion'=>['x'=>0,'y'=>0],'castDir'=>['x'=>0,'y'=>0],'castTime'=>0,'hurtTime'=>0,'slow'=>0, 'charge'=>0, 'selected'=>0,
                 'spells'=>$old[$i]->spells??array_slice($pool,0,3)];
         }
         $this->shots=$this->storms=$this->hits=[];
@@ -77,7 +77,7 @@ final class Arena
             $this->held[$owner]=false;
         }
         $down=$quick || ($mask&128);
-        if($down) $this->autoAim[$owner]=(bool)$quick;
+        if($down || ($mask>>8)) $this->autoAim[$owner]=(bool)$quick;
         $target=$this->autoAim[$owner]||!$cmd['aim']?$this->players[1-$owner]->pos:$cmd['aim'];
         $tap=$down&&!$this->held[$owner];
         $this->held[$owner]=$down;
@@ -86,11 +86,17 @@ final class Arena
         $kind=$p->spells[$slot];
         $charge=0;
         if($kind===self::FIREBALL) {
-            if($down) { $p->charge=min(72,$p->charge+1); return; }
-            if(!$p->charge) return;
+            if($quick || ($mask>>8)===$slot+1) {
+                $p->castDir=self::plus($target,$p->pos,-1);
+                $p->charge=min(72,$p->charge+1);
+                return;
+            }
             $charge=$p->charge;
             $p->charge=0;
+            if(!$tap && (!$charge || ($charge<12 && !$this->autoAim[$owner]))) return;
         } elseif(!$down || (!$tap && $kind!==self::FLAME && $kind!==self::FROST)) return;
+        $p->castTime=24;
+        $p->castDir=self::plus($target,$p->pos,-1);
         $p->cooldown[$slot]=self::RECOVERY[$kind];
         if($kind===self::WARD) { $p->shield=52; return; }
         if($kind===self::STRIKE) {
@@ -105,7 +111,7 @@ final class Arena
             $fire=$kind===self::FLAME;
             $spread=(intdiv($this->ticks,self::RECOVERY[$kind])%3-1)*.045;
             $dir=self::direction(['x'=>0,'y'=>0],['x'=>$dir['x']-$dir['y']*$spread,'y'=>$dir['y']+$dir['x']*$spread]);
-            $damage=$fire?4:3; $radius=9; $speed=7; $ttl=$fire?30:37;
+            $damage=$fire?4:3; $radius=9; $speed=7; $ttl=$fire?15:17;
         }
         $this->shots[]=(object)['owner'=>$owner,'kind'=>$kind,'pos'=>self::plus($p->pos,$dir,12),
             'speed'=>['x'=>$dir['x']*$speed,'y'=>$dir['y']*$speed],'ttl'=>$ttl,'radius'=>$radius,'damage'=>$damage];
@@ -144,6 +150,7 @@ final class Arena
     {
         $this->effect($p->pos,$p->shield?'BLOCK':"-$amount",$storm);
         if($p->shield) return;
+        $p->hurtTime=18;
         $p->life=max(0,$p->life-$amount);
         $p->pos=self::legal(self::plus($p->pos,self::direction($from,$p->pos),$storm?15:9));
     }

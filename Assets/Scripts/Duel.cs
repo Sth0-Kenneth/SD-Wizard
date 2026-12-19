@@ -27,7 +27,8 @@ namespace Sunspire
         [NonSerialized] public List<V> path=new List<V>();
         [NonSerialized] public bool held, autoAim;
         public int[] spells=new int[3];
-        public int selected, charge, slow;
+        public int selected, charge, slow, castTime, hurtTime;
+        public V motion, castDir;
         public int life=100, shield;
         public int[] cooldown = new int[3];
         public Wizard(float x) { pos=new V(x,232); }
@@ -192,6 +193,9 @@ namespace Sunspire
         static V Legal(V p) { return Navigation.Legal(p); }
         static void Move(Wizard w,Keys input)
         {
+            V previousPos=w.pos;
+            if(w.castTime>0) w.castTime--;
+            if(w.hurtTime>0) w.hurtTime--;
             if(w.shield>0) w.shield--;
             for(int i=0;i<3;i++) if(w.cooldown[i]>0) w.cooldown[i]--;
             V v=new V(((input&Keys.Right)!=0 ? 1:0)-((input&Keys.Left)!=0 ? 1:0),
@@ -205,6 +209,7 @@ namespace Sunspire
                 w.pos=Legal(w.pos+delta.Unit*Math.Min(speed,delta.Length));
                 if(delta.Length<=speed) w.path.RemoveAt(0);
             }
+            w.motion=w.pos-previousPos;
             w.destination=w.path.Count==0?new V():w.path[w.path.Count-1];
         }
         void Cast(int id,Keys keys,Pointer pointer)
@@ -215,7 +220,7 @@ namespace Sunspire
             if(select>0 && select!=w.selected+1) { w.selected=select-1; w.held=false; w.charge=0; }
             int slot=w.selected;
             Spell kind=(Spell)w.spells[slot];
-            if(shortcut!=0 || pointer.down) w.autoAim=shortcut!=0;
+            if(shortcut!=0 || pointer.down || pointer.chargeKey!=0) w.autoAim=shortcut!=0;
             V target=w.autoAim || id==1 || pointer.aim.x==0?players[1-id].pos:pointer.aim;
             bool down=pointer.down || shortcut>0;
             bool tap=down && !w.held;
@@ -224,12 +229,19 @@ namespace Sunspire
             int charge=0;
             if(kind==Spell.Fireball)
             {
-                if(down) { w.charge=Math.Min(FullCharge,w.charge+1); return; }
-                if(w.charge==0) return;
+                if(shortcut>0 || pointer.chargeKey==slot+1)
+                {
+                    w.castDir=target-w.pos;
+                    w.charge=Math.Min(FullCharge,w.charge+1);
+                    return;
+                }
                 charge=w.charge;
                 w.charge=0;
+                // A quick number tap only selects. Mouse clicks launch a basic shot.
+                if(!tap && (charge==0 || (charge<12 && !w.autoAim))) return;
             }
             else if(!down || (!tap && kind!=Spell.Flame && kind!=Spell.Frost)) return;
+            w.castTime=24; w.castDir=target-w.pos;
             w.cooldown[slot]=Recovery[(int)kind];
             if(kind==Spell.Ward) { w.shield=52; return; }
             if(kind==Spell.Strike) { storms.Add(new Storm{owner=id,pos=target}); return; }
@@ -242,7 +254,7 @@ namespace Sunspire
                 bool fire=kind==Spell.Flame;
                 float spread=((ticks/Recovery[(int)kind])%3-1)*0.045f;
                 dir=(dir+new V(-dir.y,dir.x)*spread).Unit;
-                damage=fire?4:3; radius=9; speed=7; ttl=fire?30:37;
+                damage=fire?4:3; radius=9; speed=7; ttl=fire?15:17;
             }
             shots.Add(new Shot{owner=id,kind=(int)kind,pos=w.pos+dir*12,speed=dir*speed,
                                damage=damage,radius=radius,ttl=ttl});
@@ -283,6 +295,7 @@ namespace Sunspire
             bool block=w.shield>0;
             hits.Add(new Hit{pos=w.pos,label=block ? "BLOCK" : "-"+amount,lightning=lightning});
             if(block) return;
+            w.hurtTime=18;
             w.life=Math.Max(0,w.life-amount);
             w.pos=Legal(w.pos+(w.pos-source).Unit*(lightning?15:9));
         }

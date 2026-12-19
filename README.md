@@ -21,7 +21,8 @@ Open **Build/Multiplayer/SD wizard.exe** in the project workspace or **SD wizard
 | Move | Right-click a destination or use WASD | Arrow keys |
 | Select | 1, 2, 3 | J, K, L select and cast |
 | Aim and cast | Aim with the pointer, left-click to cast | Auto-aim at the other wizard |
-| Charge or spray | Hold the left button | Hold the slot key |
+| Charge Fireball | Hold its number key and release to fire | Hold and release its slot key |
+| Spray | Hold the left button | Hold the slot key |
 
 F, G and H are optional auto-aim shortcuts for the mouse player. The gold frame marks your selected spell. Escape pauses offline play or leaves a network match. F11 toggles fullscreen on Windows.
 
@@ -31,14 +32,14 @@ Each wizard starts with three distinct random spells from the pool below. The ha
 
 | Spell | How it works |
 | --- | --- |
-| Fireball | Tap and release for 14 damage. Hold for up to 1.2 seconds and release for up to 42 damage. The charge meter shows power. |
-| Flame | Hold to fire a short-range stream. Each hit deals 4 damage. |
-| Frost | Hold to spray ice. Each hit deals 3 damage and slows movement for half a second. |
+| Fireball | Left-click for an immediate 14 damage shot. Tap its number to select, or hold the number for at least 0.2 seconds and release toward the cursor. Full charge takes 1.2 seconds and deals 42 damage. The charge meter shows power. |
+| Flame | Hold left-click to spray up to 110 pixels. Each hit deals 4 damage. |
+| Frost | Hold left-click to spray ice up to 124 pixels. Each hit deals 3 damage and slows movement for half a second. |
 | Shard | Click for a fast projectile that deals 11 damage. |
 | Strike | Click to mark the cursor position. A lightning strike deals 32 damage inside the ring after 0.58 seconds. |
 | Ward | Click for 0.87 seconds of protection. |
 
-Opposing projectiles cancel on contact. A detonating strike clears opposing shots inside its ring. Simultaneous overlapping strikes cancel each other. Pillars block projectiles. The wizards and spell artwork use static frames.
+Opposing projectiles cancel on contact. A detonating strike clears opposing shots inside its ring. Simultaneous overlapping strikes cancel each other. Pillars block projectiles. The wizards and spells use frame-by-frame pixel animation.
 
 ## Host a match
 
@@ -77,6 +78,6 @@ python Tools/Package.py
 
 ## Artwork
 
-The game uses static frames from the local SD Wizard blue and red variants and Starfall pixel spells. The courtyard combines tiles, plants, props and masonry from Pixel Art Top Down – Basic v1.2.3 with a new compass, banners and color palette. No animation clips or sprite sequences are played. Projectile travel, warning rings and damage text are gameplay effects.
+The game plays eight-direction idle, run, cast, hurt and defeat sequences from the local SD Wizard blue and red variants and Starfall pixel spells. The courtyard combines tiles, plants, props and masonry from Pixel Art Top Down – Basic v1.2.3 with a new compass, banners and color palette. Projectile travel, warning rings and damage text are gameplay effects.
 
 All required game images are in **Assets/Resources**. The optional **Tools/Art.py** rebuilds them with Python and Pillow using the original sibling folders **Wizard/Pixel-Art** and **Pixel Art Top Down - Basic v1.2.3**, plus the Windows Georgia Bold font. The original packs stay outside this repository.

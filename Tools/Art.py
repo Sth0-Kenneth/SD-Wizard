@@ -1,4 +1,4 @@
-"""Assemble static sprite cells and a layered arena from the local source packs."""
+"""Assemble animation sheets, sprite cells and a layered arena from the local source packs."""
 from pathlib import Path
 import math, random
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -147,7 +147,10 @@ save(pillar,'Pillar')
 for name in ['Blue','Red']:
     idle=read(src/'Color-Variants'/name/'Actions'/'idle.png')
     save(crop(idle,0,64*(7 if name=='Blue' else 1),64,64),name)
+    for action in ('idle','run','cast','hurt','death'):
+        save(read(src/'Color-Variants'/name/'Actions'/(action+'.png')),name+action)
 spell=read(src/'Starfall'/'Starfall.png')
+save(spell,'Starfall')
 for name,row,col in [('Bolt',2,10),('Strike',11,6),('Ward',13,6),('Burst',2,14),('Portal',15,7),('Flame',0,8),('Frost',10,7),('Shard',9,8)]:
     save(crop(spell,col*64,row*64,64,64),name)
 # Gold title with a stepped contour and a dark extruded edge

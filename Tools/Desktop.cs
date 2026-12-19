@@ -97,7 +97,11 @@ namespace Sunspire
                 else { FormBorderStyle=FormBorderStyle.Sizable; Bounds=normal; }
                 full=!full;
             }
-            if(down && k>=Input.D1 && k<=Input.D3) pointer.slot=(int)k-(int)Input.D0;
+            if(k>=Input.D1 && k<=Input.D3) {
+                int slot=(int)k-(int)Input.D0;
+                if(down) pointer.chargeKey=pointer.slot=slot;
+                else if(pointer.chargeKey==slot) pointer.chargeKey=0;
+            }
             Keys p=Keys.None,q=Keys.None;
             switch(k)
             {
@@ -156,7 +160,7 @@ namespace Sunspire
             HandleKey(Input.D,false); HandleKey(Input.Left,false);
             duel.players[0].spells=new[]{0,1,2};
             duel.players[1].spells=new[]{3,4,5};
-            for(int i=0;i<72;i++) duel.Step(Keys.None,Keys.None,new Pointer{aim=new V(508,232),down=true});
+            for(int i=0;i<72;i++) duel.Step(Keys.None,Keys.None,new Pointer{aim=new V(508,232),chargeKey=1});
             duel.portals.Add(new V(168,140));
             duel.portals.Add(new V(597,315));
             duel.cursor=new V(489,214);
@@ -166,6 +170,21 @@ namespace Sunspire
             duel.Pause();
             SaveFrame("Pause");
             Rules.Check();
+            duel.Start(false);
+            for(int i=0;i<135;i++) duel.Step(0,0);
+            duel.players[0].spells=new[]{0,1,2};
+            duel.players[1].spells=new[]{3,4,5};
+            duel.portals.Add(new V(170,139));
+            duel.portals.Add(new V(579,313));
+            duel.cursor=duel.players[1].pos;
+            for(int i=0;i<220;i++)
+            {
+                var input=new Pointer{aim=duel.cursor,slot=i==150?2:0,
+                    chargeKey=i>=39 && i<112?1:0,down=i>=150};
+                if(i==0) input.destination=new V(489,232);
+                duel.Step(0,i==165?Keys.Strike:0,input);
+                if(i%4==0) SaveFrame("Motion"+(i/4).ToString("00"));
+            }
         }
         [STAThread] static int Main(string[] args)
         {

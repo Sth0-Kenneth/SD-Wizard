@@ -11,6 +11,7 @@ namespace Sunspire
         public V aim, destination;
         public int slot; // 1..3, zero leaves selection unchanged
         public bool down;
+        public int chargeKey; // held number, independent of the click and selection edge
         public void ClearEdges() { destination=new V(); slot=0; }
     }
 

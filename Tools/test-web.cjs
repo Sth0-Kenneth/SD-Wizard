@@ -64,10 +64,10 @@ async function main() {
     await press(String(slot+1));
     await wait(()=>frame.players[0].selected===slot);
     await page.mouse.move(766,290);
-    await page.mouse.down();
+    if(hand[slot]===0) await page.keyboard.down(String(slot+1)); else await page.mouse.down();
     await page.waitForTimeout(1450);
     await shot('SpellCast');
-    await page.mouse.up();
+    if(hand[slot]===0) await page.keyboard.up(String(slot+1)); else await page.mouse.up();
     await wait(()=>events.some(f=>f.shots.length>0));
     if(hand[slot]===0) assert.ok(events.some(f=>f.players[0].charge>35));
     if(hand[slot]===1||hand[slot]===2) assert.ok(events.some(f=>f.shots.length>1));

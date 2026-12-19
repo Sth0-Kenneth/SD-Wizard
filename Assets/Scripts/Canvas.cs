@@ -20,6 +20,23 @@ namespace Sunspire
         {
             foreach(string name in "Courtyard Blue Red Pillar Title Bolt Strike Ward Burst Portal Flame Frost Shard".Split(' '))
                 art[name]=load(name);
+            foreach(string team in new[]{"Blue","Red"})
+                foreach(string action in new[]{"idle","run","cast","hurt","death"})
+                    Slice(team+action,load(team+action));
+            Slice("Starfall",load("Starfall"));
+        }
+        void Slice(string name,Art sheet)
+        {
+            for(int y=0;y<sheet.h/64;y++) for(int x=0;x<sheet.w/64;x++)
+            {
+                var cell=new int[4096];
+                for(int j=0;j<64;j++) Array.Copy(sheet.pixels,(64*y+j)*sheet.w+x*64,cell,j*64,64);
+                art[name+"-"+y+"-"+x]=new Art(64,64,cell);
+            }
+        }
+        protected static string Fx(int row,int frame)
+        {
+            return "Starfall-"+row+"-"+frame;
         }
         protected void Box(int x,int y,int w,int h,int color)
         {

@@ -40,9 +40,9 @@ try {
   tick.unref();
   await wait(()=>a.frames.some(f=>f.mode===2));
   for (const p of a.frames.at(-1).players) assert.equal(new Set(p.spells).size,3);
-  a.socket.send('c 0 2 550 232 475 232');
+  a.socket.send('c 0 2 550 232 537 232');
   b.socket.send('c 0 3 155 232 600 232');
-  await wait(()=>a.frames.at(-1).players[0].pos.x===475 && b.frames.at(-1).players[1].pos.x===600);
+  await wait(()=>a.frames.at(-1).players[0].pos.x===537 && b.frames.at(-1).players[1].pos.x===600);
   assert.deepEqual(b.frames.at(-1).players.map(w=>w.selected),[1,2]);
   await wait(()=>a.frames.at(-1).portals.length>0,8000);
   const [portal]=a.frames.at(-1).portals;
@@ -55,12 +55,13 @@ try {
     if(frame.mode!==2) return;
     const [me,other]=frame.players;
     if(prev!==frame.round) {
-      a.socket.send('c 0 0 0 0 475 232');
+      a.socket.send('c 0 0 0 0 537 232');
       b.socket.send('c 0 0 0 0 600 232');
       prev=frame.round;
     }
-    const slot=me.spells.findIndex(k=>k<4);
-    const mask=(frame.ticks%64<44)?(16<<slot):0;
+    if(other.pos.x-me.pos.x>95 && frame.ticks%10<4) a.socket.send('c 0 0 0 0 620 232');
+    const slot=me.spells.includes(0)?me.spells.indexOf(0):me.spells.findIndex(k=>k<4);
+    const mask=(frame.ticks%64<44)?(me.spells[slot]===0?((slot+1)<<8):128):0;
     a.order='c '+mask+' '+(slot+1)+' '+Math.floor(other.pos.x)+' '+Math.floor(other.pos.y)+' 0 0';
   },50);
   play.unref();

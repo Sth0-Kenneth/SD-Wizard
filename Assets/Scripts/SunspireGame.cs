@@ -118,6 +118,7 @@ namespace Sunspire
             if(Input.GetKeyDown(KeyCode.Alpha1)) pointer.slot=1;
             if(Input.GetKeyDown(KeyCode.Alpha2)) pointer.slot=2;
             if(Input.GetKeyDown(KeyCode.Alpha3)) pointer.slot=3;
+            pointer.chargeKey=Input.GetKey(KeyCode.Alpha1)?1:Input.GetKey(KeyCode.Alpha2)?2:Input.GetKey(KeyCode.Alpha3)?3:0;
             if(inside && Input.GetMouseButtonDown(1)) pointer.destination=pointer.aim;
             if(inside && (Input.GetMouseButton(0)||Input.GetMouseButtonDown(0))) pointer.down=true;
         }

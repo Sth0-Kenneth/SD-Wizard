@@ -103,23 +103,39 @@ namespace Sunspire
             Text(g.code.Length==0?"ENTER  CREATE ROOM":"ENTER  JOIN ROOM",384,303,Ink,2);
             Text("TAB  SWITCH FIELD    CTRL-A  CLEAR    ESC  BACK",384,350,Paper,1,true,2);
         }
+        int clock, falling;
+        static int Facing(V dir)
+        {
+            return ((int)Math.Round(Math.Atan2(-dir.x,dir.y)*4/Math.PI)+8)%8;
+        }
         void Fighter(Wizard w,int i,bool flip)
         {
             int x=(int)w.pos.x,y=(int)w.pos.y;
             int c=i==0?Blue:Red;
             Ring(x,y+19,22,6,Ink,3); Ring(x,y+19,22,6,c,2);
-            Image(i==0?"Blue":"Red",x,y-4,64,flip);
+            bool moving=w.motion.Length>.01f;
+            int facing=moving?Facing(w.motion):((i==0)!=flip?7:1);
+            string action=moving?"run":"idle";
+            int frame=moving?clock*8/36%8:clock/18%8;
+            if(w.castTime>0 || w.charge>0)
+            {
+                facing=Facing(w.castDir);
+                action="cast";
+                frame=w.charge>0?Math.Min(3,w.charge/5):4+(24-w.castTime)/6;
+            }
+            if(w.hurtTime>0) { action="hurt"; frame=(18-w.hurtTime)*8/18; }
+            if(w.life<=0) { action="death"; frame=Math.Min(7,falling/9); }
+            Image((i==0?"Blue":"Red")+action+"-"+facing+"-"+frame,x,y-4);
             if(w.shield>0)
             {
                 Ring(x,y-4,31,32,Gold,2);
-                Image("Ward",x,y-5,76);
+                Image(Fx(13,clock/4%16),x,y-5,76);
             }
             if(w.slow>0) Ring(x,y+19,25,8,Blue,2);
             if(w.charge>0)
             {
-                int dx=flip?-26:26;
-                if(i==1) dx=-dx;
-                Image("Bolt",x+dx,y,22+32*w.charge/Duel.FullCharge);
+                V orb=w.pos+w.castDir.Unit*30;
+                Image(Fx(2,Math.Min(11,w.charge/5)),(int)orb.x,(int)orb.y,38+28*w.charge/Duel.FullCharge);
                 Box(x-22,y+29,44,6,Ink);
                 Box(x-20,y+31,40*w.charge/Duel.FullCharge,2,w.charge==Duel.FullCharge?Paper:Gold);
             }
@@ -138,15 +154,17 @@ namespace Sunspire
                     V p=s.pos-aim*(5*j);
                     Diamond((int)p.x,(int)p.y,5-j,hot?(j%2==0?Gold:0xff6241):(j%2==0?Blue:Paper));
                 }
-                if(s.kind==0) Image("Bolt",(int)s.pos.x,(int)s.pos.y,s.radius*4);
-                else Directed(Spells[s.kind],s.pos,s.speed,s.kind==3?50:38);
+                if(s.kind==0) Image(Fx(2,8+clock/3%4),(int)s.pos.x,(int)s.pos.y,s.radius*4);
+                else if(s.kind==3) Directed(Fx(9,5+clock/3%5),s.pos,s.speed,50);
+                else Directed(Fx(s.kind==1?0:10,(clock/3+s.ttl)%16),s.pos,s.speed,42);
             }
             foreach(Hit h in g.hits)
             {
                 int x=(int)h.pos.x, y=(int)h.pos.y;
                 if(h.time>24)
                 {
-                    Image(h.label=="REROLL"?"Portal":h.lightning?"Strike":"Burst",x,y-(h.lightning?34:0),h.lightning?99:72);
+                    int age=37-h.time;
+                    Image(h.label=="REROLL"?Fx(15,age):h.lightning?Fx(11,2+age):Fx(2,10+age*5/12),x,y-(h.lightning?34:0),h.lightning?99:72);
                     for(int j=0;j<8;j++) Star(x+(int)(Math.Cos(j*Math.PI/4)*32),y+(int)(Math.Sin(j*Math.PI/4)*32),4,Gold);
                 }
                 if(h.label.Length==0) continue;
@@ -204,6 +222,8 @@ namespace Sunspire
         }
         public void Draw(Duel g)
         {
+            falling=g.mode==ScreenMode.Result?104:g.mode==ScreenMode.RoundOver?104-g.remaining:0;
+            clock=g.ticks+falling+(g.mode==ScreenMode.Countdown?135-g.remaining:135);
             Array.Copy(art["Courtyard"].pixels,pixels,pixels.Length);
             foreach(V p in Duel.Columns) Image("Pillar",(int)p.x,(int)p.y-18);
             if(g.lobby) { Lobby(g); return; }
@@ -212,7 +232,7 @@ namespace Sunspire
             {
                 int x=(int)p.x,y=(int)p.y;
                 Ring(x,y,27,27,Ink,3); Ring(x,y,27,27,0xb38aff,2);
-                Image("Portal",x,y,55);
+                Image(Fx(15,clock/5%16),x,y,55);
                 Star(x+21,y-19,5,Paper);
                 Frame(x-21,y+22,43,12,0xb38aff,Ink);
                 Text("REROLL",x,y+25,Paper);
@@ -249,8 +269,8 @@ namespace Sunspire
                 case ScreenMode.Countdown:
                     Band("READY   "+((g.remaining+44)/45),200,200);
                     Frame(213,244,342,45,Gold,Ink);
-                    Text("RIGHT CLICK MOVE   /   1 2 3 SELECT   /   LEFT CAST",384,254,Paper);
-                    Text(g.seat>=0?"YOU ARE P"+(g.seat+1)+"   /   HOLD FOR FIREBALL OR SPRAY":g.solo?"TOUCH A PORTAL TO REROLL THE SELECTED SLOT":"P2   ARROWS TO MOVE   /   J K L CAST",384,271,Gold);
+                    Text("RIGHT MOVE   /   HOLD SLOT TO CHARGE   /   LEFT CAST",384,254,Paper);
+                    Text(g.seat>=0?"YOU ARE P"+(g.seat+1)+"   /   HOLD SLOT FOR FIREBALL":g.solo?"TOUCH A PORTAL TO REROLL THE SELECTED SLOT":"P2   ARROWS TO MOVE   /   J K L CAST",384,271,Gold);
                     break;
                 case ScreenMode.Duel:
                     if(g.ticks<33) Band("DUEL!",105,132);
@@ -265,8 +285,8 @@ namespace Sunspire
                     Text("FIRST TO TWO ROUNDS   /   60 SECONDS EACH",384,143,Paper,1,true,2);
                     Text("RIGHT CLICK MOVE    /    LEFT CLICK CAST",384,166,Blue);
                     Text("1 2 3 SELECT      P2 ARROWS AND J K L",384,186,Paper);
-                    Text("FIREBALL    HOLD TO CHARGE THEN RELEASE",384,214,Gold);
-                    Text("FLAME AND FROST    HOLD TO SPRAY",384,234,Gold);
+                    Text("FIREBALL   HOLD SLOT KEY THEN RELEASE",384,214,Gold);
+                    Text("SHORT SPRAYS    HOLD LEFT CLICK",384,234,Gold);
                     Text("SHARD AND STRIKE    CLICK TO AIM",384,254,Paper);
                     Text("WARD    BLOCK INCOMING MAGIC",384,274,Paper);
                     Text("PORTAL    REROLL THE SELECTED SLOT",384,294,0xd5b0ff);

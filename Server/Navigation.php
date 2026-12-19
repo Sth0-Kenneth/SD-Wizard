@@ -52,6 +52,9 @@ trait Navigation
     {
         $p=$this->players[$id];
         $mask=$cmd['mask'];
+        $old=$p->pos;
+        if($p->castTime) --$p->castTime;
+        if($p->hurtTime) --$p->hurtTime;
         if($p->shield) --$p->shield;
         foreach($p->cooldown as $i=>$cd) $p->cooldown[$i]=max(0,$cd-1);
         $speed=$p->slow?1.7:2.6;
@@ -68,6 +71,7 @@ trait Navigation
             $p->pos=self::legal(self::plus($p->pos,self::direction($p->pos,$path[0]),min($speed,$d)));
             if($d<=$speed) array_shift($path);
         }
+        $p->motion=self::plus($p->pos,$old,-1);
         $p->destination=$path?end($path):['x'=>0,'y'=>0];
     }
 }

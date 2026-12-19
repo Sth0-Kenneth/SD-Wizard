@@ -149,14 +149,14 @@ namespace Sunspire
             if(!joined || socket==null) return;
             if(g.mode==ScreenMode.Result && !g.voted && (held&Keys.Enter)!=0)
             { socket.Send("again"); g.voted=true; }
-            int mask=Application.isFocused?(((int)held&127)|(pointer.down?128:0)):0;
+            int mask=Application.isFocused?(((int)held&127)|(pointer.down?128:0)|(pointer.chargeKey<<8)):0;
             V aim=pointer.aim;
             if(mask!=lastMask || pointer.slot>0 || pointer.destination.x>0 || now>=nextInput)
             {
                 socket.Send("c "+mask+" "+pointer.slot+" "+(int)aim.x+" "+(int)aim.y+" "+
                             (int)pointer.destination.x+" "+(int)pointer.destination.y);
                 lastMask=mask;
-                nextInput=now+(pointer.down ? .033f : .15f);
+                nextInput=now+(pointer.down || pointer.chargeKey>0 ? .033f : .15f);
             }
         }
     }

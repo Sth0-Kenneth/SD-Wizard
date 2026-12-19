@@ -8,7 +8,7 @@ This PHP CLI process runs the game. It serves multiple independent two-player ro
 2. Double-click **Start LAN.cmd** on a trusted private network. It listens on all IPv4 interfaces on TCP 8787. Leave the window open. Use the private LAN address shown there for the guest. If there are multiple adapters, choose the address on the same network as the guest.
 3. Open **SD wizard.exe** on both PCs and choose **LAN / Online** with the keyboard shortcut **3**. The host can use **127.0.0.1:8787**. Press Enter with the room code blank to create a room.
 4. The second player enters the host's LAN address with port 8787. Press Delete to clear a field and Tab to switch fields. Enter the six-character room code and press Enter. The countdown begins automatically when the second player joins.
-5. Both players use right-click to move, 1–3 to select a spell and left-click to cast. Escape leaves the room. To rematch, both players press Enter after the result. Stop PHP with Ctrl+C.
+5. Both players use right-click to move, 1–3 to select a spell and left-click to cast. Hold the Fireball slot number and release to fire a charged shot. Hold left-click to spray at close range. Escape leaves the room. To rematch, both players press Enter after the result. Stop PHP with Ctrl+C.
 
 If the guest cannot connect, check that the PCs can reach one another on the same private network and that the host permits PHP on TCP 8787 there. Guest Wi-Fi may isolate devices. Do not expose the unencrypted LAN port to the internet.
 
@@ -26,5 +26,5 @@ The itch.io ZIP contains the Unity Web player only. It requires a separate WSS s
 
 - The server advances simulation at 60 Hz and distributes snapshots at 30 Hz. It owns movement, pathfinding, collision checks, spell rolls, charge time, damage, cooldowns, portals and scores.
 - Text commands are `create`, `join CODE`, `c MASK SLOT AX AY MX MY` and `again`. The older `i MASK` input is accepted for keyboard clients. The new client needs the expanded snapshot.
-- Mask bits 0–3 are movement, bits 4–6 are auto-aim shortcuts and bit 7 holds the left button. Slot is 1–3 or zero for unchanged. Aim and move use the 768 × 432 arena coordinates. A zero move pair means no new path. Inputs expire after 550 ms without an update.
+- Mask bits 0–3 are movement, bits 4–6 are auto-aim shortcuts, bit 7 holds the left button and bits 8–9 encode the held charge slot (0–3). Slot is 1–3 or zero for unchanged. Aim and move use the 768 × 432 arena coordinates. A zero move pair means no new path. Inputs expire after 550 ms without an update.
 - An empty waiting room is removed on disconnect. A waiting host times out after ten minutes. Losing a player ends a live room. No persistent account, reconnect, matchmaking or saved state is provided.

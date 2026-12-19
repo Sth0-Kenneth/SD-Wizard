@@ -85,11 +85,11 @@ $server->onMessage=static function(TcpConnection $c,$msg) use (&$rooms) {
     }
     $room=$rooms[$p->code]??null;
     if(!$room) return;
-    if(preg_match('/^c (\d{1,3}) ([0-3]) (\d{1,3}) (\d{1,3}) (\d{1,3}) (\d{1,3})$/D',$msg,$m)) {
+    if(preg_match('/^c (\d{1,4}) ([0-3]) (\d{1,3}) (\d{1,3}) (\d{1,3}) (\d{1,3})$/D',$msg,$m)) {
         [, $mask,$slot,$ax,$ay,$mx,$my]=array_map('intval',$m);
-        if($mask>255 || $ax>767 || $ay>431 || $mx>767 || $my>431) { reject($c,'protocol'); return; }
+        if($mask>1023 || $ax>767 || $ay>431 || $mx>767 || $my>431) { reject($c,'protocol'); return; }
         $p->mask=$mask;
-        $p->pressed|=$mask;
+        $p->pressed|=$mask&255;
         if($slot) $p->slot=$slot;
         if($mx) $p->move=['x'=>$mx,'y'=>$my];
         if($ax) $p->aim=['x'=>$ax,'y'=>$ay];

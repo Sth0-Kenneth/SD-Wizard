@@ -31,21 +31,36 @@ for($i=0;$i<240;$i++) {
 }
 check($p['x']==630 && $p['y']==152,'destination');
 $g=game();
-advance($g,90,aim(613));
+advance($g,6,['mask'=>256]+aim(613));
+$g->step();
+check(!$g->shots && !$g->players[0]->charge,'tap only selects');
+advance($g,90,['mask'=>256]+aim(613));
 check(!$g->shots && $g->players[0]->charge===72,'charge cap');
 $g->step(aim(613,1,false));
 check(count($g->shots)===1 && $g->shots[0]->damage===42,'charged release');
 advance($g,80);
 check($g->players[1]->life===58,'charged damage');
 $g=game();
-$g->step(aim(613));
+advance($g,18,aim(613));
+check(count($g->shots)===1 && !$g->players[0]->charge,'mouse does not charge');
 $g->step(aim(613,1,false));
 check($g->shots[0]->damage===14,'tap');
 $g=game();
 advance($g,25,aim(613,2));
-check(count($g->shots)===4,'sustained spray');
+check(count($g->shots)===2 && $g->shots[0]->ttl===4,'sustained spray');
 advance($g,40);
 check(!$g->shots,'spray release and range');
+foreach([1=>110,2=>124] as $spell=>$limit) {
+    $g=game();
+    $g->players[0]->spells=[0,$spell,4];
+    $g->step(aim(613,2));
+    $last=0;
+    while($g->shots) {
+        $last=hypot($g->shots[0]->pos['x']-155,$g->shots[0]->pos['y']-232);
+        $g->step();
+    }
+    check(abs($last-$limit)<0.001,'spray reach');
+}
 $g=game();
 advance($g,20,aim(613),aim(155));
 advance($g,35);
