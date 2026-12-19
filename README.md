@@ -6,7 +6,7 @@ A top-down pixel-art duel for two players on one keyboard. Choose **VS CPU** to 
 
 ## Play on Windows
 
-Open **Build/SD wizard.exe** in the original workspace. This standalone .NET Framework demo runs the same C# simulation and pixel renderer as the Unity project. It embeds the artwork and works offline. The Git repository excludes generated builds.
+Open **Build/Unity/SD wizard.exe** in the original workspace. Keep the Unity player together with its data folder and libraries. To move the game to another PC, extract the complete Windows ZIP before launching. The Git repository excludes generated builds.
 
 Choose a mode with the up and down arrows, then press Enter. Press 1 for a local duel or 2 for CPU practice. Multiplayer is local only.
 
@@ -27,7 +27,7 @@ Press Esc for the pause screen and controls. Enter resumes or starts a rematch. 
 
 ## Unity
 
-Use Unity 6000.7.0f1 with Windows build support and an active Editor license. Open this repository as a project, open **Assets/Arena.unity** and press Play. The camera and 768 × 432 point-filtered surface are created at runtime. The game uses the Input System package with a legacy keyboard fallback.
+Use Unity 6000.7.0f1 with Windows build support and an active Editor license. Open this repository as a project, open **Assets/Arena.unity** and press Play. The camera and 768 × 432 point-filtered surface are created at runtime. The keyboard code supports both Unity input backends.
 
 Select **SD wizard → Build Windows demo** in Unity or close the Editor and run the following from the repository root in PowerShell.
 
@@ -37,7 +37,9 @@ Select **SD wizard → Build Windows demo** in Unity or close the Editor and run
 
 The Unity player goes into **Build/Unity/**. Keep the executable with its data directory and DLLs. The batch log goes to **Logs/Windows.log**.
 
-## Rebuild and test the standalone demo
+## Optional .NET demo and tests
+
+**Build/SD wizard.exe** is a separate Windows test build. It embeds the artwork and shares the Unity game's C# simulation and pixel renderer.
 
 On 64-bit Windows with .NET Framework 4.x, run the following in PowerShell.
 
