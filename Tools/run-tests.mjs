@@ -1,10 +1,11 @@
 import {spawn} from 'node:child_process';
 import {existsSync} from 'node:fs';
 import {once} from 'node:events';
-const php=process.env.PHP_CLI || (existsSync('C:/xampp/php/php.exe')?'C:/xampp/php/php.exe':'php');
+const php=process.env.PHP_CLI || (existsSync('Server/runtime/php.exe')?'Server/runtime/php.exe':'php');
 const port=process.env.TEST_PORT || '18781';
 const child=spawn(php,['-n','Server/server.php','start'],{
-  env:{...process.env,SD_BIND:'127.0.0.1',SD_PORT:port},windowsHide:true,stdio:['ignore','pipe','inherit']
+  env:{...process.env,SD_BIND:'127.0.0.1',SD_PORT:port,SD_MODE:'local',SD_PUBLIC_ORIGIN:'',SD_PROXY_KEY:'',
+    SD_ORIGINS:'http://127.0.0.1:18782'},windowsHide:true,stdio:['ignore','pipe','inherit']
 });
 try {
   await new Promise((resolve,reject)=>{

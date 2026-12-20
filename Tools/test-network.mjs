@@ -6,9 +6,10 @@ function open(message){
   const socket=new WebSocket(url);
   clients.push(socket);
   const peer={socket,order:'c 0 0 0 0 0 0',frames:[],events:[]};
-  socket.onopen=()=>socket.send(message);
+  socket.onopen=()=>socket.send('guest');
   socket.onmessage=({data})=>{
     const p=JSON.parse(data);
+    if(p.type==='authenticated'){socket.send(message);return;}
     if(p.type==='frame') peer.frames.push(p);
     else peer.events.push(p);
   };

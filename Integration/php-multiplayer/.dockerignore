@@ -1,0 +1,10 @@
+.git
+.env
+vendor
+backups
+*.log
+node_modules
+docs
+*.cmd
+*.ps1
+README.md

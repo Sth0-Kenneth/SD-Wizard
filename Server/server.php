@@ -6,7 +6,10 @@ use Workerman\Timer;
 use Workerman\Connection\TcpConnection;
 
 if(PHP_SAPI!=='cli') exit;
+ini_set('display_errors','0');
+ini_set('log_errors','1');
 require __DIR__.'/Arena.php';
+require __DIR__.'/Access.php';
 spl_autoload_register(static function(string $name):void {
     if(!str_starts_with($name,'Workerman\\')) return;
     $file=str_replace('\\','/',substr($name,10)).'.php';
@@ -19,6 +22,7 @@ ini_set('serialize_precision','7');
 $ip=getenv('SD_BIND')?:'127.0.0.1';
 $port=(int)(getenv('SD_PORT')?:8787);
 if(!filter_var($ip,FILTER_VALIDATE_IP,FILTER_FLAG_IPV4) || $port<1024 || $port>65535) exit("Invalid SD_BIND or SD_PORT\n");
+$access=new Access($ip);
 $server=new Worker("websocket://$ip:$port");
 $server->name='SD wizard';
 $server->count=1;
@@ -26,9 +30,11 @@ $rooms=[];
 $clients=[];
 function now():float { return hrtime(true)/1e9; }
 function reject(TcpConnection $c,string $reason):void {
+    if(!empty($c->context->closing)) return;
+    $c->context->closing=true;
     $c->send(json_encode(['type'=>'error','error'=>$reason]));
-    // Finish with a normal WebSocket close after delivering the room status.
-    $c->close("\x88\x02\x03\xe8",true);
+    // Give the peer time to receive the final status while draining in-flight inputs.
+    Timer::delay(0.15,static fn()=>$c->close("\x88\x02\x03\xe8",true));
 }
 function newCode(array $rooms):string {
     $alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -40,6 +46,12 @@ function newCode(array $rooms):string {
 }
 $server->onConnect=static function(TcpConnection $c) use (&$clients) {
     if(count($clients)>=96) { $c->destroy(); return; }
+    if(!getenv('SD_PROXY_KEY')) {
+        $same=0;
+        foreach($clients as $other) {
+            if($other->getRemoteIp()===$c->getRemoteIp() && ++$same>=8) { $c->destroy(); return; }
+        }
+    }
     $c->maxPackageSize=8192;
     $c->maxSendBufferSize=65536;
     $c->onBufferFull=static fn($slow)=>$slow->destroy();
@@ -51,23 +63,25 @@ $server->onConnect=static function(TcpConnection $c) use (&$clients) {
     $p->slot=0; $p->move=$p->aim=null;
     $p->vote=false;
 };
-$server->onWebSocketConnect=static function($c,$request) {
-    $origin=(string)$request->header('origin');
-    $allowed=explode(',',getenv('SD_ORIGINS')?:'');
-    $ok=$origin==='' || in_array($origin,$allowed,true) ||
-        preg_match('~^https?://(127\.0\.0\.1|localhost)(:\d+)?$~iD',$origin) ||
-        preg_match('~^https://([a-z0-9-]+\.)*(itch\.zone|itch\.io)$~iD',$origin);
-    if(!$ok || $request->path()!=='/duel') {
+$server->onWebSocketConnect=static function($c,$request) use ($access) {
+    if(!$access->handshake($c,$request)) {
         $c->close("HTTP/1.1 403 Forbidden\r\nConnection: close\r\nContent-Length: 0\r\n\r\n",true);
     }
 };
-$server->onMessage=static function(TcpConnection $c,$msg) use (&$rooms) {
+$server->onMessage=static function(TcpConnection $c,$msg) use (&$rooms,$access) {
     $p=$c->context;
+    if(!empty($p->closing)) return;
     $t=now();
     if($t-$p->window>=1) { $p->window=$t; $p->count=0; }
     if(++$p->count>120 || !is_string($msg) || strlen($msg)>32) { $c->destroy(); return; }
+    if(!isset($p->identity)) {
+        if(!$access->authenticate($c,$msg)) { reject($c,'auth'); return; }
+        $c->send('{"type":"authenticated"}');
+        return;
+    }
     $p->last=$t;
     if($p->code===null) {
+        if(!$access->attempt($p,$msg==='create'?'create':'join')) { reject($c,'limit'); return; }
         if($msg==='create' && count($rooms)<32) {
             $code=newCode($rooms);
             $rooms[$code]=(object)['clients'=>[$c],'game'=>null,'created'=>$t];
@@ -105,7 +119,8 @@ $server->onMessage=static function(TcpConnection $c,$msg) use (&$rooms) {
         }
     } else reject($c,'protocol');
 };
-$server->onClose=static function($c) use (&$rooms,&$clients) {
+$server->onClose=static function($c) use (&$rooms,&$clients,$access) {
+    $access->close($c->context);
     unset($clients[$c->id]);
     $code=$c->context->code??null;
     if($code===null || !isset($rooms[$code])) return;
@@ -113,9 +128,9 @@ $server->onClose=static function($c) use (&$rooms,&$clients) {
     unset($rooms[$code]);
     foreach($room->clients as $peer) if($peer!==$c) reject($peer,'left');
 };
-$server->onWorkerStart=static function() use (&$rooms,&$clients,$ip,$port) {
+$server->onWorkerStart=static function() use (&$rooms,&$clients,$ip,$port,$access) {
     echo "\nSD wizard ready on ws://$ip:$port/duel\n";
-    if($ip==='0.0.0.0') {
+    if(getenv('SD_MODE')==='lan') {
         echo "Use 127.0.0.1:$port on this PC. LAN addresses for your guest:\n";
         foreach(gethostbynamel(gethostname())?:[] as $host) echo "  $host:$port\n";
     }
@@ -149,10 +164,13 @@ $server->onWorkerStart=static function() use (&$rooms,&$clients,$ip,$port) {
             }
         }
     });
-    Timer::add(2,static function() use (&$clients,&$rooms) {
+    Timer::add(2,static function() use (&$clients,&$rooms,$access) {
+        $access->sweep();
         $t=now();
         foreach($clients as $c) {
             $p=$c->context;
+            if(!isset($p->identity) && $t-$p->created>4) { $c->destroy(); continue; }
+            if(isset($p->identity) && !$access->valid($p)) { reject($c,'expired'); continue; }
             if($t-$p->last>10) { $c->destroy(); continue; }
             if($p->code!==null && isset($rooms[$p->code]) && !$rooms[$p->code]->game) {
                 if($t-$p->created>600) reject($c,'expired');

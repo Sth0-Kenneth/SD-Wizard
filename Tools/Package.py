@@ -20,9 +20,32 @@ def package(name,entries,required):
         assert set(required).issubset(archive.namelist())
         print(name,len(archive.filelist),'files',target.stat().st_size,'bytes verified')
 
-server=list(files(root/'Server','Server/'))
-assert all(f.startswith('Server/vendor/') or p.parent==root/'Server' for p,f in server)
+server=[]
+for src,name in files(root/'Server','Server/'):
+    if name.startswith('Server/vendor/') or (src.parent==root/'Server' and
+            (src.suffix in {'.cmd','.php','.md'} or src.name=='Caddyfile')):
+        server.append((src,name))
+for name in ('php.exe','php8ts.dll','libcrypto-3-x64.dll','libssl-3-x64.dll','license.txt','readme-redist-bins.txt'):
+    server.append((root/'Server/runtime'/name,'Server/runtime/'+name))
+
+# Copy only the integration's source files. Never ship a live .env or a database.
+relay=root.parent/'php-multiplayer'
+if not (relay/'compose.yaml').exists():
+    relay=root/'Integration/php-multiplayer'
+for name in ('.dockerignore','.env.example','compose.yaml','Dockerfile','composer.json','composer.lock',
+             'docker/nginx/default.conf','public/index.php','public/wizard.html','public/wizard.js',
+             'public/index.html','public/arcade.js','public/style.css','public/lines.svg',
+             'public/summit.svg','public/ring.svg','public/relay.svg','bin/game-server.php','bin/migrate.php'):
+    server.append((relay/name,'php-multiplayer/'+name))
+if not (relay/'public/wizard.html').is_file():
+    raise RuntimeError('Expected the integrated Pixel Relay account portal')
+for folder,pattern in [('src','*.php'),('database/migrations','*.sql')]:
+    for p in sorted((relay/folder).rglob(pattern)):
+        server.append((p,'php-multiplayer/'+p.relative_to(relay).as_posix()))
+assert not any(p.is_symlink() or p.name=='.env' for p,_ in server)
 serverRequired=['Server/RunPHP.cmd','Server/Start LAN.cmd','Server/server.php','Server/Arena.php',
+                'Server/Access.php','Server/runtime/php.exe','php-multiplayer/src/Auth/Sessions.php',
+                'php-multiplayer/public/wizard.html','php-multiplayer/public/wizard.js',
                 'Server/Navigation.php','Server/vendor/workerman/src/Worker.php','Server/vendor/coroutine/LICENSE']
 package('SD wizard-PHP.zip',server,serverRequired)
 web=list(files(build/'Web',''))

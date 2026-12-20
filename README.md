@@ -43,9 +43,11 @@ Opposing projectiles cancel on contact. A detonating strike clears opposing shot
 
 ## Host a match
 
-Run **Server/Start LAN.cmd** on the host PC. Open LAN / Online on both PCs. The host presses Enter with an empty room code. The guest types the host's private LAN address from the PHP window, presses Tab, enters the six-character code and presses Enter. Delete clears a field. Both players can use a mouse.
+For accounts and shared sessions, run **Server/Start Pixel Relay.cmd** with Docker Desktop. Get a one-time player pass at [the local account page](http://127.0.0.1:8080/wizard.html) and enter it in the third lobby field. Each connection needs a fresh pass. Only share the room code.
 
-For internet play, use **Server/Start local.cmd** behind a secure WebSocket proxy. Both players enter the same WSS address. The [server guide](Server/README.md) includes setup, connection details and the protocol.
+For private LAN guests without accounts, run **Server/Start LAN.cmd** on the host PC. Leave Player Pass blank. Open LAN / Online on both PCs. The host presses Enter with an empty room code. The guest types the host's private LAN address from the PHP window, presses Tab, enters the six-character code and presses Enter. Delete clears a field. Both players can use a mouse.
+
+For internet play use the **Pixel Relay wizard profile** with the included Caddy configuration. Both players enter the same WSS address. The [server guide](Server/README.md) includes setup, connection details and the protocol.
 
 ## Build and package
 
@@ -54,11 +56,12 @@ Use Unity 6000.7.0f1 with Windows and Web build support. Open **Assets/Arena.uni
 ```powershell
 .\Tools\BuildUnity.ps1
 .\Tools\BuildUnity.ps1 -Web
+.\Tools\InstallRuntime.ps1
 python Tools/Package.py
 ```
 
-- **Build/SD wizard-Windows.zip** contains the Unity desktop client and PHP server source. The host needs PHP CLI.
-- **Build/SD wizard-PHP.zip** contains the standalone server folder and dependencies.
+- **Build/SD wizard-Windows.zip** contains the Unity desktop client and PHP server source. The Windows PHP CLI is bundled.
+- **Build/SD wizard-PHP.zip** contains the PHP server, its dependencies and the matching php-multiplayer project without credentials.
 - **Build/SD wizard-itch.zip** is the browser upload. Choose HTML game on itch.io, enable browser play and use a 960 × 540 embed. The client needs an external WSS server for online play. See [itch.io's HTML5 instructions](https://itch.io/docs/creators/html5).
 
 ## Tests
@@ -67,6 +70,8 @@ python Tools/Package.py
 - `php Tools/test-arena.php` checks server rules without starting a listener.
 - `node Tools/run-tests.mjs` uses Node 22+ and PHP to run an isolated two-client match on loopback.
 - `node Tools/run-tests.mjs --web` additionally requires Chrome, playwright-core and the built Web player. It drives the browser through movement, slot selection, casting and portal pickup.
+
+- `node Tools/test-relay.mjs` exercises the disposable MySQL test stack on ports 18680 and 18687. Add `--tls` for a localhost reverse proxy on port 19443.
 
 ## Project files
 

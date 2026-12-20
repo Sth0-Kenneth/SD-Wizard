@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>SD Wizard · Pixel Relay</title>
+<style>
+*{box-sizing:border-box}body{background:#101126;color:#eee9ff;font:16px/1.5 system-ui;margin:0;padding:6vh 16px}main{margin:auto;max-width:445px;padding:28px;background:#202040;border:1px solid #605680;border-radius:12px}h1{margin:0;color:#ffcb69}input,button{display:block;width:100%;font:inherit;padding:11px;border-radius:6px;border:1px solid #81759f;margin:6px 0 16px}input{background:#101126;color:white}button{background:#ffcb69;color:#101126;font-weight:700;cursor:pointer}button.alt{background:transparent;color:#8fe1ff}button:disabled{opacity:.55}output{color:#ffdc9a}strong{font:bold 22px monospace;color:#ffcb69;letter-spacing:3px}small{color:#8fe1ff}
+</style><script defer src="/wizard.js"></script></head>
+<body><main><small>PIXEL RELAY</small><h1>SD Wizard</h1>
+<p>Use your arcade account to get a player pass. Enter it only in the official game connected to this server.</p>
+<form id="login" method="post">
+<label>Email<input id="email" type="email" required autocomplete="username" maxlength="254"></label>
+<label>Password<input id="password" type="password" required autocomplete="current-password" maxlength="72"></label>
+<button>Sign in</button>
+<button class="alt" id="register" type="button">Create account</button>
+<button class="alt" id="guest" type="button">Play as a guest</button></form>
+<section hidden id="account"><p id="name"></p>
+<button id="issue">Get a one-time player pass</button>
+<strong id="pass"></strong><p id="expiry"></p>
+<p>In LAN / Online, press Tab twice to reach Player Pass. Leave Room blank to host. Share only the room code with your opponent.</p>
+<button class="alt" id="logout">Sign out and end session</button></section>
+<output role="status" id="status"></output></main></body></html>

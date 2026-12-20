@@ -1,10 +1,8 @@
 @echo off
 setlocal
-set "engine="
-for %%I in (php.exe) do set "engine=%%~$PATH:I"
-if not defined engine if exist "C:\xampp\php\php.exe" set "engine=C:\xampp\php\php.exe"
-if not defined engine (
-  echo Install PHP 8.2 or newer CLI in PATH or C:\xampp\php.
+set "engine=%~dp0runtime\php.exe"
+if not exist "%engine%" (
+  echo Run Tools\InstallRuntime.ps1 from the repository or extract the full server ZIP.
   exit /b 1
 )
-"%engine%" -n "%~dp0server.php" start
+"%engine%" -n -d display_errors=0 -d log_errors=1 "%~dp0server.php" start

@@ -19,7 +19,7 @@ async function wait(check,ms=9000) {
   }
 }
 async function main() {
-  await new Promise(r=>srv.listen(0,'127.0.0.1',r));
+  await new Promise(r=>srv.listen(18782,'127.0.0.1',r));
   browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader','--disable-background-timer-throttling']});
   const page=await browser.newPage({viewport:{width:960,height:540}});
   const shot=async name=>page.screenshot({path:'Logs/'+name+'.png'});
@@ -34,7 +34,7 @@ async function main() {
   });
   page.on('dialog',async d=>{errors.push(d.message());await d.dismiss()});
   page.on('websocket',ws=>{
-    ws.on('framesent',e=>messages.push(e.payload));
+    ws.on('framesent',e=>messages.push(e.payload.startsWith('auth ')?'auth [hidden]':e.payload));
     ws.on('framereceived',e=>{
       const p=JSON.parse(e.payload);
       if(p.type==='seat')code=p.code;
@@ -49,10 +49,29 @@ async function main() {
     await press('Delete');
     const address=new URL(process.argv[2]).host;
     for(const char of address) await press(char);
+    let peerHello='guest';
+    if(process.argv.includes('--relay')){
+      async function getPass(){
+        const portal=await browser.newPage();
+        await portal.goto('http://127.0.0.1:18680/wizard.html');
+        await portal.click('#guest');
+        await portal.click('#issue');
+        await portal.waitForFunction(()=>document.querySelector('#pass').textContent.length===12);
+        const pass=await portal.textContent('#pass');
+        await portal.close();
+        return pass;
+      }
+      const pass=await getPass();
+      peerHello='auth '+await getPass();
+      await page.bringToFront();
+      await press('Tab'); await press('Tab');
+      for(const char of pass.toLowerCase()) await press(char);
+    }
     await shot('SpellLobby');
     await press('Enter');await wait(()=>code);
     guest=new WebSocket(process.argv[2]);
     guest.onopen=()=>{
+      guest.send(peerHello);
       guest.send('join '+code);
       heartbeat=setInterval(()=>{if(guest.readyState===1)guest.send('c 0 0 0 0 0 0')},150);
     };

@@ -1,5 +1,28 @@
-# Set SD_DOMAIN to your game server hostname and start PHP on loopback.
+# Run Caddy on the Docker host. Only expose the public HTTPS service.
+(relay) {
+    header_up X-SD-Proxy "{$SD_PROXY_KEY}"
+    header_up X-Real-IP {remote_host}
+    header_up X-Forwarded-Proto https
+}
 {$SD_DOMAIN} {
-    reverse_proxy /duel 127.0.0.1:8787
-    respond 404
+    header {
+        Strict-Transport-Security "max-age=31536000"
+        X-Content-Type-Options nosniff
+        X-Frame-Options DENY
+        Referrer-Policy no-referrer
+    }
+    handle /duel {
+        reverse_proxy 127.0.0.1:{$SD_HOST_PORT:8787} {
+            import relay
+        }
+    }
+    @portal path /wizard.html /wizard.js /api/login /api/register /api/me /api/logout /api/guest /api/wizard-pass
+    handle @portal {
+        reverse_proxy 127.0.0.1:{$WEB_PORT:8080} {
+            import relay
+        }
+    }
+    handle {
+        respond 404
+    }
 }

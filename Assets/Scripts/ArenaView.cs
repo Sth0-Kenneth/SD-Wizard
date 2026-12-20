@@ -91,14 +91,17 @@ namespace Sunspire
                 return;
             }
             Text("SERVER ADDRESS",178,134,Blue,1,false,2);
-            Frame(176,149,416,33,g.editingCode?Dim:Gold,Navy);
+            Frame(176,149,416,33,g.editingCode||g.editingPass?Dim:Gold,Navy);
             string addr=g.address.ToUpperInvariant();
             if(addr.Length>64) addr=addr.Substring(addr.Length-64);
-            Text(addr+(!g.editingCode?"_":""),186,162,Paper,1,false);
-            Text("ROOM CODE    /    LEAVE EMPTY TO CREATE",178,202,Blue,1,false,2);
-            Frame(176,217,416,33,g.editingCode?Gold:Dim,Navy);
+            Text(addr+(!g.editingCode&&!g.editingPass?"_":""),186,162,Paper,1,false);
+            Text("ROOM / BLANK TO CREATE",178,202,Blue,1,false,2);
+            Frame(176,217,188,33,g.editingCode?Gold:Dim,Navy);
             Text(g.code+(g.editingCode?"_":""),187,226,Paper,2,false);
-            Text(g.notice.Length>0?g.notice:"LAN  192.168.1.5:8787     ONLINE  WSS://GAME.EXAMPLE.COM",384,267,g.notice.Length>0?Red:Grey);
+            Text("PLAYER PASS / ONLINE",383,202,Blue,1,false,2);
+            Frame(381,217,211,33,g.editingPass?Gold:Dim,Navy);
+            Text(new string('-',g.pass.Length)+(g.editingPass?"_":""),391,226,Paper,2,false);
+            Text(g.notice.Length>0?g.notice:"LAN  LEAVE PASS EMPTY    ONLINE  GET PASS AT /WIZARD.HTML",384,267,g.notice.Length>0?Red:Grey);
             Frame(262,291,244,37,Paper,Gold);
             Text(g.code.Length==0?"ENTER  CREATE ROOM":"ENTER  JOIN ROOM",384,303,Ink,2);
             Text("TAB  SWITCH FIELD    CTRL-A  CLEAR    ESC  BACK",384,350,Paper,1,true,2);

@@ -26,3 +26,6 @@ __pycache__/
 /Server/*.log
 /Server/*.pid
 /Server/*.status
+/Server/runtime/
+.env
+.env.local

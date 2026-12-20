@@ -21,6 +21,7 @@ namespace Sunspire
         float lastData,nextInput;
         int lastMask=-1;
         bool joined;
+        string pendingPass="";
         public NetworkMatch(Duel game)
         {
             g=game;
@@ -42,8 +43,18 @@ namespace Sunspire
             g.lobby=reason.Length>0;
             g.voted=g.connecting=false;
             g.code="";
-            g.editingCode=false;
+            g.editingCode=g.editingPass=false;
+            g.pass=pendingPass="";
             lastMask=-1;
+        }
+        static bool PrivateHost(string host)
+        {
+            if(host=="localhost") return true;
+            System.Net.IPAddress ip;
+            if(!System.Net.IPAddress.TryParse(host,out ip)) return false;
+            byte[] b=ip.GetAddressBytes();
+            return b.Length==4 && (b[0]==127 || b[0]==10 ||
+                b[0]==192 && b[1]==168 || b[0]==172 && b[1]>=16 && b[1]<=31);
         }
         void Connect()
         {
@@ -51,7 +62,7 @@ namespace Sunspire
             if(url.StartsWith("https://")) url="wss://"+url.Substring(8);
             if(!url.Contains("://"))
             {
-                bool local=url.Contains(":") || url=="localhost" || System.Net.IPAddress.TryParse(url,out _);
+                bool local=PrivateHost(url.Split(':')[0]);
                 if(local && !url.Contains(":")) url+=":8787";
                 url=(local?"ws://":"wss://")+url;
             }
@@ -61,8 +72,13 @@ namespace Sunspire
                 (u.AbsolutePath!="/" && u.AbsolutePath!="/duel"))
             { g.notice="CHECK THE SERVER ADDRESS"; return; }
             if(g.code.Length!=0 && g.code.Length!=6) { g.notice="ENTER ALL SIX LETTERS OR DIGITS"; return; }
-            if(u.Scheme=="ws" && Application.absoluteURL.StartsWith("https://"))
-            { g.notice="THIS PAGE REQUIRES A WSS:// SERVER"; return; }
+            if(u.Scheme=="ws" && (!PrivateHost(u.Host) || Application.absoluteURL.StartsWith("https://")))
+            { g.notice="USE WSS FOR ONLINE PLAY"; return; }
+            if(g.pass.Length!=0 && g.pass.Length!=12) { g.notice="ENTER ALL 12 CHARACTERS OF YOUR PLAYER PASS"; return; }
+            if(g.pass.Length!=0 && u.Scheme!="wss" && !u.IsLoopback)
+            { g.notice="PLAYER PASSES REQUIRE WSS"; return; }
+            pendingPass=g.pass;
+            g.pass="";
             g.address=u.GetLeftPart(UriPartial.Authority);
             g.notice="CONNECTING";
             g.connecting=true;
@@ -72,9 +88,12 @@ namespace Sunspire
         void Edit()
         {
             if(Input.GetKeyDown(KeyCode.Tab) || Input.GetKeyDown(KeyCode.DownArrow) || Input.GetKeyDown(KeyCode.UpArrow))
-            { g.editingCode=!g.editingCode; return; }
+            {
+                int field=((g.editingPass?2:g.editingCode?1:0)+(Input.GetKeyDown(KeyCode.UpArrow)?2:1))%3;
+                g.editingCode=field==1; g.editingPass=field==2; return;
+            }
             if(Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) { Connect(); return; }
-            string s=g.editingCode?g.code:g.address;
+            string s=g.editingPass?g.pass:g.editingCode?g.code:g.address;
             bool ctrl=Input.GetKey(KeyCode.LeftControl)||Input.GetKey(KeyCode.RightControl)||Input.GetKey(KeyCode.LeftCommand);
             string typed=Input.inputString;
             if((ctrl && Input.GetKeyDown(KeyCode.A)) || Input.GetKeyDown(KeyCode.Delete)) { s=""; typed=""; g.notice=""; }
@@ -87,19 +106,24 @@ namespace Sunspire
                 g.notice="";
                 if(c=='\b') { if(s.Length>0) s=s.Substring(0,s.Length-1); continue; }
                 bool alpha=(c>='A'&&c<='Z')||(c>='a'&&c<='z')||(c>='0'&&c<='9');
-                if(g.editingCode) { if(alpha && s.Length<6) s+=char.ToUpperInvariant(c); }
+                if(g.editingPass) { if(alpha && s.Length<12) s+=char.ToUpperInvariant(c); }
+                else if(g.editingCode) { if(alpha && s.Length<6) s+=char.ToUpperInvariant(c); }
                 else if((alpha || ".-:/".IndexOf(c)>=0) && s.Length<64) s+=c;
             }
-            if(g.editingCode) g.code=s; else g.address=s;
+            if(g.editingPass) g.pass=s; else if(g.editingCode) g.code=s; else g.address=s;
         }
         void Accept(Packet p)
         {
             if(p==null) throw new FormatException();
             if(p.type=="error")
             {
-                Exit(p.error=="room"?"ROOM NOT FOUND OR ALREADY FULL":p.error=="left"?"YOUR OPPONENT LEFT":"SERVER REFUSED THIS CONNECTION");
+                Exit(p.error=="auth"?"GET A NEW PLAYER PASS AT YOUR SERVER /WIZARD.HTML":
+                     p.error=="expired"?"SESSION ENDED / SIGN IN AGAIN":
+                     p.error=="limit"?"TOO MANY ATTEMPTS / TRY AGAIN LATER":
+                     p.error=="room"?"ROOM UNAVAILABLE / CHECK CODE AND GET A NEW PASS IF ONLINE":p.error=="left"?"YOUR OPPONENT LEFT":"SERVER REFUSED THIS CONNECTION");
                 return;
             }
+            if(p.type=="authenticated" && !joined) { socket.Send(g.code==""?"create":"join "+g.code); return; }
             if(p.type=="seat")
             {
                 if(p.seat<0 || p.seat>1 || p.code==null || p.code.Length!=6) throw new FormatException();
@@ -141,7 +165,10 @@ namespace Sunspire
                 {
                     lastData=now;
                     if(msg=="CLOSED") { Exit(joined?"SERVER DISCONNECTED":"CANNOT CONNECT / CHECK SERVER AND PORT"); return; }
-                    if(msg=="OPEN") socket.Send(g.code==""?"create":"join "+g.code);
+                    if(msg=="OPEN") {
+                        socket.Send(pendingPass==""?"guest":"auth "+pendingPass);
+                        pendingPass="";
+                    }
                     else Accept(JsonUtility.FromJson<Packet>(msg));
                 }
             }

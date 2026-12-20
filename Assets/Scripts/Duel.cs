@@ -71,6 +71,8 @@ namespace Sunspire
         public bool solo, quit;
         public bool networkAvailable, lobby, editingCode, connecting, voted;
         public int seat=-1;
+        public bool editingPass;
+        public string pass="";
         public string address="127.0.0.1:8787", code="", notice="";
         public ScreenMode mode;
         ScreenMode beforePause;

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pixel Relay · Local arcade</title>
+<link rel="icon" href="/relay.svg">
+<link rel="stylesheet" href="/style.css">
+<script src="/arcade.js" defer></script>
+</head>
+<body>
+<header><div class="wrap bar">
+  <div class="logo"><img width="42" height="40" src="/relay.svg" alt="">Pixel<span>Relay</span></div>
+  <button id="status" title="Send ping" disabled><i></i><span>Connecting</span></button>
+  <button id="profile" aria-label="Player account"><b id="avatar">?</b><span id="handle">Player</span> ▾</button>
+</div></header>
+<main class="wrap">
+  <div id="notice" role="status" hidden></div>
+  <section id="lobby">
+    <div class="heading"><div><small>01 &nbsp;/&nbsp; GAME LIBRARY</small><h1>Pick a game<span>.</span></h1></div>
+    <span class="meta" id="online"></span></div>
+    <div class="cards">
+      <article class="lines"><img src="/lines.svg" alt=""><div><small>BOARD &nbsp; / &nbsp; 2 PLAYERS</small>
+      <h2>Tic-Tac-Toe</h2><p>Line up three marks to win.</p>
+      <button data-game="lines" disabled>Create room <strong>＋</strong></button></div></article>
+      <article class="summit"><img src="/summit.svg" alt=""><div><small>TACTICS &nbsp; / &nbsp; 2 PLAYERS</small>
+      <h2>Summit Duel</h2><p>Outmaneuver a rival squad.</p>
+      <button data-game="summit" disabled>Create room <strong>＋</strong></button></div></article>
+      <article class="ring"><img src="/ring.svg" alt=""><div><small>REAL TIME &nbsp; / &nbsp; 2 PLAYERS</small>
+      <h2>Neon Ring</h2><p>Dodge and land five hits.</p>
+      <button data-game="ring" disabled>Create room <strong>＋</strong></button></div></article>
+    </div>
+    <div class="heading open"><div><small>02 &nbsp;/&nbsp; MULTIPLAYER</small><h2>Open rooms <span id="count">0</span></h2></div>
+      <form id="join"><input aria-label="Room code" placeholder="Room code" maxlength="6" required autocomplete="off"><button disabled>Join room</button></form>
+    </div>
+    <div id="rooms" aria-live="polite"></div>
+  </section>
+  <section id="play" hidden>
+    <button id="leave" class="sub">← Leave room</button>
+    <div class="match">
+      <small id="tag"></small><h1 id="title"></h1>
+      <div id="seats"></div>
+      <h3 id="turn" aria-live="polite"></h3>
+      <div id="board"></div>
+      <div id="controls"></div>
+      <p id="help"></p>
+    </div>
+  </section>
+  <footer><span>LOCAL ARCADE &nbsp; / &nbsp; 2P</span><a id="second" target="_blank" rel="noopener">Open player 2 ↗</a></footer>
+</main>
+<dialog id="auth">
+<button id="close" aria-label="Close">×</button><small>PLAYER PROFILE</small><h2 id="who"></h2>
+<p>Guest progress stays in this browser for up to seven days. Sign in to play across sessions.</p>
+<form id="account">
+<select aria-label="Account type" name="mode"><option value="login">Sign in</option><option value="register">Create account</option><option value="guest">New guest</option></select>
+<input name="name" placeholder="Player name" aria-label="Player name" maxlength="20" hidden>
+<input name="email" type="email" placeholder="Email" aria-label="Email" autocomplete="username" required>
+<input name="password" type="password" placeholder="Password · 8+ characters" aria-label="Password" autocomplete="current-password" minlength="8" required>
+<p id="error" role="alert"></p><button>Continue</button></form>
+<button class="sub" id="logout">Sign out</button>
+</dialog>
+</body></html>
