@@ -143,10 +143,79 @@ namespace Sunspire
             Text("P"+(i+1),x,y-45,c);
             Diamond(x,y-33,3,c);
         }
-        void Effects(Duel g)
+        // Distance along the jet to the near side of a circular obstacle.
+        static float FlameLimit(V delta,V axis,float radius,float limit)
         {
+            float along=delta.x*axis.x+delta.y*axis.y;
+            float across=delta.x*axis.y-delta.y*axis.x;
+            if(along<=0 || Math.Abs(across)>=radius) return limit;
+            return Math.Min(limit,along-(float)Math.Sqrt(radius*radius-across*across));
+        }
+        void Flame(Duel g,int owner)
+        {
+            Wizard w=g.players[owner];
+            Shot recent=null;
+            int count=0;
+            float reach=0;
             foreach(Shot s in g.shots)
             {
+                if(s.owner!=owner || s.kind!=(int)Spell.Flame) continue;
+                if(recent==null || recent.ttl<s.ttl) recent=s;
+                reach=Math.Max(reach,(s.pos-w.pos).Length);
+                count++;
+            }
+            if(recent==null) return;
+            V axis=w.castTime==recent.ttl+10 ? w.castDir.Unit : recent.speed.Unit;
+            // A pair of live pulses fills one stream. Let its tail travel out on release.
+            float start=18+Math.Max(0,8-recent.ttl)*7;
+            float end=count>1?110:Math.Min(110,reach+13);
+            foreach(V pillar in Duel.Columns) end=FlameLimit(pillar-w.pos,axis,19,end);
+            end=FlameLimit(g.players[1-owner].pos-w.pos,axis,10,end);
+            foreach(Hit h in g.hits)
+                if(h.label=="CLASH" && h.time>31) end=FlameLimit(h.pos-w.pos,axis,8,end);
+            if(end<=start) return;
+            V side=new V(-axis.y,axis.x);
+            int phase=(clock/2+owner*11)%96;
+            // Draw overlapping two-pixel strips so diagonals keep an unbroken white core.
+            for(int i=(int)start;i<end;i++)
+            {
+                float t=(i-18)/92f;
+                double wave=i*.18-phase*Math.PI/3;
+                float bend=t*(float)(2.3*Math.Sin(wave*.5)+1.4*Math.Sin(wave));
+                float width=2+8*t+14*t*t;
+                float cap=Math.Min(1,Math.Min((end-i)/(width*.72f),(i-start+2)/5));
+                float radius=width*(float)Math.Sqrt(cap);
+                V center=w.pos+axis*i+side*bend-new V(0,3+5*t*t);
+                float ripple=(float)Math.Sin(wave);
+                for(int j=-(int)(radius*1.4f);j<=radius*1.4f;j++)
+                {
+                    float edge=Math.Abs(j)/Math.Max(1,radius);
+                    float noise=(float)Math.Sin(wave+j*.34)*.15f+
+                                (float)Math.Sin(i*.49+j*.75-phase*Math.PI/2)*.09f;
+                    float heat=1-edge+noise*(.25f+t)+ripple*.06f;
+                    if(heat<0) continue;
+                    int color=heat>.50f?0xfffef1:heat>.36f?0xfff5b0:heat>.23f?0xffd054:
+                              heat>.12f?0xff902b:heat>.045f?0xfb5120:0xcc3324;
+                    V p=center+side*j;
+                    Box((int)p.x,(int)p.y,2,2,color);
+                }
+            }
+            for(int k=0;k<16;k++)
+            {
+                int d=32+(phase*3+k*37)%78;
+                if(d<start || d>=end) continue;
+                float spread=(d-18)/92f;
+                V p=w.pos+axis*d+side*((k%2==0?1:-1)*(4+spread*(10+k%7)+11*spread*spread))-new V(0,3+7*spread);
+                Box((int)p.x,(int)p.y,k%3==0?3:2,2,k%3==0?0xffad37:0xffe78f);
+            }
+        }
+        void Effects(Duel g)
+        {
+            Flame(g,0);
+            Flame(g,1);
+            foreach(Shot s in g.shots)
+            {
+                if(s.kind==(int)Spell.Flame) continue;
                 V aim=s.speed.Unit;
                 bool hot=s.kind<=1;
                 for(int j=1;j<=4;j++)
@@ -156,7 +225,7 @@ namespace Sunspire
                 }
                 if(s.kind==0) Image(Fx(2,8+clock/3%4),(int)s.pos.x,(int)s.pos.y,s.radius*4);
                 else if(s.kind==3) Directed(Fx(9,5+clock/3%5),s.pos,s.speed,50);
-                else Directed(Fx(s.kind==1?0:10,(clock/3+s.ttl)%16),s.pos,s.speed,42);
+                else Directed(Fx(10,(clock/3+s.ttl)%16),s.pos,s.speed,42);
             }
             foreach(Hit h in g.hits)
             {

@@ -185,6 +185,16 @@ namespace Sunspire
                 duel.Step(0,i==165?Keys.Strike:0,input);
                 if(i%4==0) SaveFrame("Motion"+(i/4).ToString("00"));
             }
+            duel.Start(false);
+            for(int i=0;i<135;i++) duel.Step(0,0);
+            duel.players[0].spells=new[]{1,2,0};
+            duel.players[0].pos=new V(470,232);
+            for(int i=0;i<96;i++)
+            {
+                V aim=new V(300,232+(float)Math.Sin(i*.08)*42);
+                duel.Step(0,0,new Pointer{aim=aim,down=i>=6 && i<80});
+                if(i%3==0) SaveFrame("Flame"+(i/3).ToString("00"));
+            }
         }
         [STAThread] static int Main(string[] args)
         {
