@@ -84,4 +84,15 @@ $g=game();
 $g->step(aim(384,3),aim(384,3));
 advance($g,35);
 check($g->hits[0]->label==='CLASH','lightning clash');
+$g=game();
+$target=$g->players[1];
+$start=$target->pos;
+foreach([Arena::FIREBALL,Arena::SHARD,Arena::FLAME,Arena::FROST] as $kind) {
+    $g->shots[]=(object)['owner'=>0,'kind'=>$kind,'pos'=>$target->pos,'speed'=>['x'=>0,'y'=>0],'ttl'=>3,'radius'=>8,'damage'=>1];
+    $g->step();
+    if($kind===Arena::FIREBALL) check($target->pos==$start,'fireball must not move players');
+}
+check($target->bleed>0 && $target->burn>0 && $target->slow===60,'status applied');
+advance($g,90);
+check($target->life===87 && !$target->burn && !$target->bleed && !$target->slow,'timed damage and expiry');
 echo "PASS PHP pathfinding, spells, charge, sprays, collisions, ward and portals.\n";

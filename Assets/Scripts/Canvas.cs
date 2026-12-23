@@ -11,35 +11,47 @@ namespace Sunspire
     }
 
     // The two hosts share a fixed-resolution, point-sampled ARGB frame.
-    public class Canvas
+    public partial class Canvas
     {
         public const int W=768,H=432;
         public readonly int[] pixels=new int[W*H];
         protected readonly Dictionary<string,Art> art=new Dictionary<string,Art>();
         public Canvas(Func<string,Art> load)
         {
-            foreach(string name in "Courtyard Blue Red Pillar Title Bolt Strike Ward Burst Portal Flame Frost Shard".Split(' '))
+            foreach(string name in "Japanese Courtyard EastRoad Sanctum Raider Slinger Blue Red Pillar Title Bolt Strike Ward Burst Portal Flame Frost Shard".Split(' '))
                 art[name]=load(name);
             foreach(string team in new[]{"Blue","Red"})
                 foreach(string action in new[]{"idle","run","cast","hurt","death"})
                     Slice(team+action,load(team+action));
             Slice("Starfall",load("Starfall"));
+            Slice("Emberwing",load("Ignis"),128);
+            Slice("EmberMagic",load("EmberMagic"),128);
         }
-        void Slice(string name,Art sheet)
+        void Slice(string name,Art sheet,int size=64)
         {
-            for(int y=0;y<sheet.h/64;y++) for(int x=0;x<sheet.w/64;x++)
+            for(int y=0;y<sheet.h/size;y++) for(int x=0;x<sheet.w/size;x++)
             {
-                var cell=new int[4096];
-                for(int j=0;j<64;j++) Array.Copy(sheet.pixels,(64*y+j)*sheet.w+x*64,cell,j*64,64);
-                art[name+"-"+y+"-"+x]=new Art(64,64,cell);
+                var cell=new int[size*size];
+                for(int j=0;j<size;j++) Array.Copy(sheet.pixels,(size*y+j)*sheet.w+x*size,cell,j*size,size);
+                art[name+"-"+y+"-"+x]=new Art(size,size,cell);
             }
         }
         protected static string Fx(int row,int frame)
         {
             return "Starfall-"+row+"-"+frame;
         }
+        // Apply the camera to world drawing only. The HUD stays at native resolution.
+        protected V origin;
+        protected float zoom=1;
+        protected int ScreenX(int x) { return (int)Math.Floor((x-origin.x)/zoom); }
+        protected int ScreenY(int y) { return (int)Math.Floor((y-origin.y)/zoom); }
         protected void Box(int x,int y,int w,int h,int color)
         {
+            if(zoom!=1) {
+                w=Math.Max(1,ScreenX(x+w)-ScreenX(x));
+                h=Math.Max(1,ScreenY(y+h)-ScreenY(y));
+            }
+            x=ScreenX(x); y=ScreenY(y);
             int right=Math.Min(W,x+w), bottom=Math.Min(H,y+h);
             for(int j=Math.Max(0,y);j<bottom;j++)
                 for(int i=Math.Max(0,x);i<right;i++) pixels[j*W+i]=color | unchecked((int)0xff000000);
@@ -52,7 +64,8 @@ namespace Sunspire
         protected void Image(string key,int cx,int cy,int wide=0,bool flip=false)
         {
             Art a=art[key];
-            int w=wide==0?a.w:wide, h=a.h*w/a.w;
+            cx=ScreenX(cx); cy=ScreenY(cy);
+            int w=(int)((wide==0?a.w:wide)/zoom), h=a.h*w/a.w;
             int x=cx-w/2,y=cy-h/2;
             for(int j=Math.Max(0,-y); j<h && j+y<H;j++)
             {
@@ -68,6 +81,8 @@ namespace Sunspire
         protected void Directed(string key,V center,V velocity,int size)
         {
             Art a=art[key];
+            center=(center-origin)*(1/zoom);
+            size=(int)(size/zoom);
             V dir=velocity.Unit;
             int r=size*3/4;
             for(int y=-r;y<=r;y++) for(int x=-r;x<=r;x++)
@@ -111,8 +126,10 @@ namespace Sunspire
                 glyphs[i,y]=Convert.ToByte(Font[i].Substring(y*2,2),16);
             return glyphs;
         }
-        protected void Text(string s,int x,int y,int color,int scale=1,bool center=true,int spacing=1)
+        protected void Text(string s,int x,int y,int color,int scale=1,bool center=true,int spacing=1,bool literal=false)
         {
+            if(!literal) s=Tr(s);
+            foreach(char ch in s) if(ch>127) { JapaneseText(s,x,y,color,scale,center); return; }
             int advance=scale*(5+spacing);
             if(center) x-=(s.Length*advance-spacing*scale)/2;
             foreach(char ch in s)

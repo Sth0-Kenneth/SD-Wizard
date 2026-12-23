@@ -17,11 +17,12 @@ namespace Sunspire
 
     public static class Navigation
     {
-        public static V Legal(V p)
+        public const int DuelGap=39, GateGap=46;
+        public static V Legal(V p,V[] pillars=null)
         {
-            p=new V(Math.Max(80,Math.Min(688,p.x)),Math.Max(106,Math.Min(351,p.y)));
-            foreach(V c in Duel.Columns)
-                if((p-c).Length<35) p=c+(p-c).Unit*35;
+            p=new V(Math.Max(100,Math.Min(668,p.x)),Math.Max(113,Math.Min(351,p.y)));
+            foreach(V c in pillars??Duel.Columns)
+                if((p-c).Length<DuelGap) p=c+(p-c).Unit*DuelGap;
             return p;
         }
         public static float SegmentDistance(V a,V b,V p)
@@ -31,21 +32,27 @@ namespace Sunspire
             float t=den<0.0001f?0:Math.Min(1,Math.Max(0,(f.x*d.x+f.y*d.y)/den));
             return (a+d*t-p).Length;
         }
-        static bool Clear(V a,V b)
+        static bool Clear(V a,V b,V[] pillars,int gap)
         {
-            foreach(V c in Duel.Columns) if(SegmentDistance(a,b,c)<34.99f) return false;
+            foreach(V c in pillars??Duel.Columns) if(SegmentDistance(a,b,c)<gap-.01f) return false;
             return true;
         }
-        // A small visibility graph routes right-click orders around the four pillars.
-        public static void Plot(Wizard w,V target)
+        // Route right-click orders around the current room's pillars.
+        public static void Plot(Wizard w,V target,V[] pillars=null,Gate gate=null)
         {
-            target=Legal(target);
+            int gap=gate==null?DuelGap:GateGap;
+            if(gate!=null) pillars=gate.Obstacles;
+            target=gate==null?Legal(target,pillars):gate.Clamp(target);
             w.path.Clear();
-            if(Clear(w.pos,target)) { w.path.Add(target); return; }
+            if(Clear(w.pos,target,pillars,gap)) { w.path.Add(target); return; }
             var nodes=new List<V>{w.pos,target};
-            foreach(V c in Duel.Columns)
+            foreach(V c in pillars??Duel.Columns)
                 for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++)
-                    if(i!=0 || j!=0) nodes.Add(c+new V(i*37,j*37));
+                    if(i!=0 || j!=0) {
+                        V node=c+new V(i,j)*(gap+2);
+                        V legal=gate==null?Legal(node,pillars):gate.Clamp(node);
+                        if((node-legal).Length<.01f) nodes.Add(node);
+                    }
             int n=nodes.Count;
             float[] cost=new float[n];
             bool[] seen=new bool[n];
@@ -63,7 +70,7 @@ namespace Sunspire
                 {
                     if(seen[i]) continue;
                     float alt=cost[best]+(nodes[best]-nodes[i]).Length;
-                    if(alt>=cost[i] || !Clear(nodes[best],nodes[i])) continue;
+                    if(alt>=cost[i] || !Clear(nodes[best],nodes[i],pillars,gap)) continue;
                     cost[i]=alt; prev[i]=best;
                 }
             }

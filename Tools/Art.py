@@ -124,6 +124,8 @@ for x in [112,256,512,656]:
     draw.polygon([(x,50),(x+2,60),(x+7,62),(x+2,64),(x,75),(x-2,64),(x-7,62),(x-2,60)],'#fff2b3')
     shrub(x-35,87)
     shrub(x+35,84)
+# Render the campaign floor with its own pair of pillar shadows.
+base=ground.copy()
 for x in [256,512]:
     for y in [152,312]:
         shade(x,y+9,25,10)
@@ -136,6 +138,13 @@ for y in range(432):
         r,g,b,a=ground.getpixel((x,y))
         ground.putpixel((x,y),(r*(20-k)//20,g*(21-k)//21,b*(26-k)//26+k*2,255))
 save(ground,'Courtyard')
+for x in [256,512]:
+    for y in [152,312]:
+        region=(x-25,y-3,x+31,y+24)
+        ground.paste(base.crop(region),region)
+shade(324,183,25,10)
+shade(444,299,25,10)
+save(ground,'OuterGate')
 # Individual cover and spell sprites
 pillar=blank(48,64)
 pillar.alpha_composite(crop(props,350,215,36,38),(6,26))
@@ -151,8 +160,9 @@ for name in ['Blue','Red']:
         save(read(src/'Color-Variants'/name/'Actions'/(action+'.png')),name+action)
 spell=read(src/'Starfall'/'Starfall.png')
 save(spell,'Starfall')
-for name,row,col in [('Bolt',2,10),('Strike',11,6),('Ward',13,6),('Burst',2,14),('Portal',15,7),('Flame',0,8),('Frost',10,7),('Shard',9,8)]:
+for name,row,col in [('Bolt',2,10),('Strike',11,6),('Ward',13,6),('Burst',2,14),('Portal',15,7),('Flame',0,8),('Shard',9,8)]:
     save(crop(spell,col*64,row*64,64,64),name)
+# Frost.png is authored independently by Tools/Frost.py.
 # Gold title with a stepped contour and a dark extruded edge
 mask=Image.new('L',(480,90))
 md=ImageDraw.Draw(mask)

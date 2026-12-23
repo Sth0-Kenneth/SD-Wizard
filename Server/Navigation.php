@@ -16,7 +16,7 @@ trait Navigation
     }
     private static function visible(array $a,array $b): bool
     {
-        foreach(self::PILLARS as [$x,$y]) if(self::segment2($a,$b,$x,$y)<34.99**2) return false;
+        foreach(self::PILLARS as [$x,$y]) if(self::segment2($a,$b,$x,$y)<(self::PILLAR_GAP-.01)**2) return false;
         return true;
     }
     private static function plot(array $start,array $end): array
@@ -25,8 +25,9 @@ trait Navigation
         if(self::visible($start,$end)) return [$end];
         $nodes=[$start,$end];
         foreach(self::PILLARS as [$x,$y]) {
-            foreach([-37,0,37] as $i) foreach([-37,0,37] as $j)
-                if($i||$j) $nodes[]=['x'=>$x+$i,'y'=>$y+$j];
+            $step=self::PILLAR_GAP+2;
+            foreach([-$step,0,$step] as $i) foreach([-$step,0,$step] as $j)
+                if(($i||$j) && $y+$j>=113 && $y+$j<=351) $nodes[]=['x'=>$x+$i,'y'=>$y+$j];
         }
         $cost=[0=>0]; $seen=[]; $prev=[];
         while($cost) {

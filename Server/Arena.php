@@ -34,7 +34,7 @@ final class Arena
             $pool=range(0,5);
             shuffle($pool);
             $this->players[]=(object)['pos'=>['x'=>$x,'y'=>232],'life'=>100,'shield'=>0,'cooldown'=>[0,0,0],
-                'destination'=>['x'=>0,'y'=>0], 'motion'=>['x'=>0,'y'=>0],'castDir'=>['x'=>0,'y'=>0],'castTime'=>0,'hurtTime'=>0,'slow'=>0, 'charge'=>0, 'selected'=>0,
+                'destination'=>['x'=>0,'y'=>0], 'motion'=>['x'=>0,'y'=>0],'castDir'=>['x'=>0,'y'=>0],'castTime'=>0,'hurtTime'=>0,'slow'=>0,'bleed'=>0,'burn'=>0, 'charge'=>0, 'selected'=>0,
                 'spells'=>$old[$i]->spells??array_slice($pool,0,3)];
         }
         $this->shots=$this->storms=$this->hits=[];
@@ -56,14 +56,15 @@ final class Arena
         $d=self::distance($a,$b);
         return $d==0 ? ['x'=>1,'y'=>0] : ['x'=>($b['x']-$a['x'])/$d,'y'=>($b['y']-$a['y'])/$d];
     }
+    private const PILLAR_GAP=39;
     private static function legal(array $p): array
     {
-        $p=['x'=>max(80,min(688,$p['x'])),'y'=>max(106,min(351,$p['y']))];
+        $p=['x'=>max(100,min(668,$p['x'])),'y'=>max(113,min(351,$p['y']))];
         foreach(self::PILLARS as [$x,$y]) {
             $c=['x'=>$x,'y'=>$y];
-            if(self::distance($p,$c)<35) $p=self::plus($c,self::direction($c,$p),35);
+            if(self::distance($p,$c)<self::PILLAR_GAP) $p=self::plus($c,self::direction($c,$p),self::PILLAR_GAP);
         }
-        return ['x'=>max(80,min(688,$p['x'])),'y'=>max(106,min(351,$p['y']))];
+        return ['x'=>max(100,min(668,$p['x'])),'y'=>max(113,min(351,$p['y']))];
     }
     private function cast(int $owner,array $cmd): void
     {
@@ -146,17 +147,26 @@ final class Arena
     {
         $this->hits[]=(object)['pos'=>$pos,'label'=>$label,'lightning'=>$lightning,'time'=>37];
     }
-    private function damage(object $p,int $amount,array $from,bool $storm): void
+    private function damage(object $p,int $amount,array $from,bool $storm,bool $push=true): void
     {
         $this->effect($p->pos,$p->shield?'BLOCK':"-$amount",$storm);
         if($p->shield) return;
         $p->hurtTime=18;
         $p->life=max(0,$p->life-$amount);
-        $p->pos=self::legal(self::plus($p->pos,self::direction($from,$p->pos),$storm?15:9));
+        if($push) $p->pos=self::legal(self::plus($p->pos,self::direction($from,$p->pos),$storm?15:9));
     }
     private function resolve(): void
     {
         $this->hits=array_values(array_filter($this->hits,fn($hit)=>--$hit->time>0));
+        foreach($this->players as $p) {
+            $damage=0;
+            if($p->bleed>0 && --$p->bleed%30===0) $damage+=2;
+            if($p->burn>0 && --$p->burn%30===0) ++$damage;
+            if($damage && !$p->shield) {
+                $p->life=max(0,$p->life-$damage);
+                $this->effect($p->pos,"-$damage",false);
+            }
+        }
         foreach($this->shots as $s) {
             $s->pos=self::plus($s->pos,$s->speed);
             $x=$s->pos['x']; $y=$s->pos['y'];
@@ -193,8 +203,12 @@ final class Arena
             }
             $p=$this->players[1-$s->owner];
             if(self::distance($p->pos,$s->pos)<16+$s->radius) {
-                if($s->kind===self::FROST && !$p->shield) $p->slow=30;
-                $this->damage($p,$s->damage,$s->pos,false);
+                if(!$p->shield) {
+                    if($s->kind===self::FROST) $p->slow=60;
+                    if($s->kind===self::SHARD) $p->bleed=$p->bleed?61+($p->bleed-1)%30:90;
+                    if($s->kind===self::FLAME) $p->burn=$p->burn?61+($p->burn-1)%30:90;
+                }
+                $this->damage($p,$s->damage,$s->pos,false,$s->kind!==self::FIREBALL);
                 $s->ttl=0;
             }
         }

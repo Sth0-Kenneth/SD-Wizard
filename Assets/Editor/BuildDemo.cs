@@ -14,6 +14,7 @@ namespace Sunspire.Editor
             settings.textureType=TextureImporterType.Default;
             settings.npotScale=TextureImporterNPOTScale.None;
             settings.isReadable=true;
+            settings.maxTextureSize=4096;
             settings.mipmapEnabled=false;
             settings.filterMode=FilterMode.Point;
             settings.textureCompression=TextureImporterCompression.Uncompressed;

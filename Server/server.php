@@ -81,29 +81,43 @@ $server->onMessage=static function(TcpConnection $c,$msg) use (&$rooms,$access) 
     }
     $p->last=$t;
     if($p->code===null) {
+        $gate=false;
+        if(in_array(getenv('SD_MODE'),['lan','local'],true) &&
+           preg_match('/^route2 ([12]) ([0-5]{3})(?: ([A-Z2-9]{6}))?$/D',$msg,$m)) {
+            $p->chapter=(int)$m[1];
+            $hand=array_map('intval',str_split($m[2]));
+            if(count(array_unique($hand))!==3) { reject($c,'protocol'); return; }
+            $gate=true;
+            $p->hand=$hand;
+            $msg=isset($m[3])?'join '.$m[3]:'create';
+        }
         if(!$access->attempt($p,$msg==='create'?'create':'join')) { reject($c,'limit'); return; }
         if($msg==='create' && count($rooms)<32) {
             $code=newCode($rooms);
-            $rooms[$code]=(object)['clients'=>[$c],'game'=>null,'created'=>$t];
+            $rooms[$code]=(object)['clients'=>[$c],'gate'=>$gate,'frame'=>0,'game'=>null,'created'=>$t];
             $p->seat=0;
-        } elseif(preg_match('/^join ([A-Z2-9]{6})$/D',$msg,$m) && isset($rooms[$m[1]]) && count($rooms[$m[1]]->clients)===1) {
+        } elseif(preg_match('/^join ([A-Z2-9]{6})$/D',$msg,$m) && isset($rooms[$m[1]]) && $rooms[$m[1]]->gate===$gate && count($rooms[$m[1]]->clients)===1) {
             $code=$m[1];
             $room=$rooms[$code];
             $room->clients[]=$c;
-            $room->game=new Arena();
+            $room->game=$gate?true:new Arena();
             $p->seat=1;
         } else { reject($c,'room'); return; }
         $p->code=$code;
         $c->send(json_encode(['type'=>'seat','seat'=>$p->seat,'code'=>$code]));
+        if($gate && $p->seat===1) {
+            $start=json_encode(['type'=>'gate','chapter'=>$room->clients[0]->context->chapter,'first'=>$room->clients[0]->context->hand,'second'=>$p->hand]);
+            foreach($room->clients as $peer) $peer->send($start);
+        }
         return;
     }
     $room=$rooms[$p->code]??null;
     if(!$room) return;
     if(preg_match('/^c (\d{1,4}) ([0-3]) (\d{1,3}) (\d{1,3}) (\d{1,3}) (\d{1,3})$/D',$msg,$m)) {
         [, $mask,$slot,$ax,$ay,$mx,$my]=array_map('intval',$m);
-        if($mask>1023 || $ax>767 || $ay>431 || $mx>767 || $my>431) { reject($c,'protocol'); return; }
-        $p->mask=$mask;
-        $p->pressed|=$mask&255;
+        if($mask>($room->gate?2047:1023) || $ax>767 || $ay>431 || $mx>767 || $my>431) { reject($c,'protocol'); return; }
+        $p->mask=$mask&1023;
+        $p->pressed|=$mask&($room->gate?1279:255);
         if($slot) $p->slot=$slot;
         if($mx) $p->move=['x'=>$mx,'y'=>$my];
         if($ax) $p->aim=['x'=>$ax,'y'=>$ay];
@@ -111,7 +125,7 @@ $server->onMessage=static function(TcpConnection $c,$msg) use (&$rooms,$access) 
         // Preserve a tap even if press and release arrive within the same tick.
         $p->mask=(int)$m[1];
         $p->pressed|=$p->mask;
-    } elseif($msg==='again' && $room->game?->mode===Arena::RESULT) {
+    } elseif(!$room->gate && $msg==='again' && $room->game?->mode===Arena::RESULT) {
         $p->vote=true;
         if($room->clients[1-$p->seat]->context->vote) {
             foreach($room->clients as $peer) $peer->context->vote=false;
@@ -155,6 +169,19 @@ $server->onWorkerStart=static function() use (&$rooms,&$clients,$ip,$port,$acces
                     ];
                     $p->pressed=$p->slot=0;
                     $p->move=null;
+                }
+                if($room->gate) {
+                    // Ordered LAN frames drive the same campaign simulation on both PCs.
+                    $packet=['type'=>'gateTick','ticks'=>++$room->frame];
+                    foreach($inputs as $i=>$input) {
+                        $packet[$i===0?'first':'second']=[
+                            $input['mask'],$input['slot'],$input['aim']['x']??0,$input['aim']['y']??0,
+                            $input['move']['x']??0,$input['move']['y']??0
+                        ];
+                    }
+                    $wire=json_encode($packet);
+                    foreach($room->clients as $peer) $peer->send($wire);
+                    continue;
                 }
                 $room->game->step(...$inputs);
                 if(($tick%2)===0) {

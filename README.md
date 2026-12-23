@@ -1,41 +1,55 @@
 # SD wizard
 
+**Updated desktop build** — Run **Build/SD wizard.exe** or extract **Build/SD-Wizard-Emberwing-Desktop.zip** for the mouse menus, movement and spell remapping, Japanese text and collision fixes.
+
+**Campaign V2** — [Campaign and LAN setup](OUTER-GATE.md). Run `Build/SD wizard.exe` and choose **Campaign**. For two PCs, extract `Build/SD-Wizard-Emberwing-Desktop.zip` on both machines.
+
 A top-down pixel-art duel for two players. Win two rounds to take the match. Knock out your rival or lead on health after 60 seconds. A tie awards no point.
 
 ![Fire spray in a network match](Preview.png)
 
 ## Play
 
-Open **Build/Multiplayer/SD wizard.exe** in the project workspace or **SD wizard.exe** in the extracted Windows ZIP. Keep the data folder and libraries together. Use the arrows and Enter, or press a menu shortcut.
+Open **Build/SD wizard.exe** in the project workspace or **SD wizard.exe** in the extracted Windows ZIP. Keep the data folder and libraries together. Hover and click a mode, use the arrows and Enter, or press a menu shortcut.
 
 | Menu | Mode | Players |
 | --- | --- | --- |
-| 1 | Local duel | Two people sharing one PC |
-| 2 | VS CPU | Practice alone |
-| 3 | LAN / Online | Two devices connected to the same PHP server |
+| 1 | VS CPU | Practice alone |
+| 2 | LAN / Online | Two devices connected to the same PHP server |
+| 3 | Campaign | The Outer Gate and Ignis, solo or over LAN |
+
+Click Language on the title screen, in Settings or in the Esc menu to switch between English and Japanese. The large key on each spell selects or charges it. The small key casts with auto-aim. In multiplayer duels only your own status panel is visible.
 
 ## Controls
 
-| Action | Mouse player or either network player | Second player sharing the PC |
-| --- | --- | --- |
-| Move | Right-click a destination or use WASD | Arrow keys |
-| Select | 1, 2, 3 | J, K, L select and cast |
-| Aim and cast | Aim with the pointer, left-click to cast | Auto-aim at the other wizard |
-| Charge Fireball | Hold its number key and release to fire | Hold and release its slot key |
-| Spray | Hold the left button | Hold the slot key |
+| Action | Controls |
+| --- | --- |
+| Move | Right-click a destination, use WASD or use the arrow keys |
+| Select | 1, 2, 3 |
+| Aim and cast | Aim with the pointer and left-click to cast |
+| Charge Fireball | Hold its number key and release to fire |
+| Spray | Hold the left button |
 
-F, G and H are optional auto-aim shortcuts for the mouse player. The gold frame marks your selected spell. Escape pauses offline play or leaves a network match. F11 toggles fullscreen on Windows.
+F, G and H are optional auto-aim shortcuts. The gold frame marks your selected spell. Esc opens Resume, movement bindings and Exit to Main Menu. Click any movement, spell slot or auto-aim binding and press a letter or digit (except M). Duplicate bindings swap. Arrow keys stay available. Online matches continue while the menu is open. F11 toggles fullscreen on Windows.
+
+## Sound effects
+
+Click the SFX label in Settings or the Esc menu to mute. Click the bar or use Left and Right to set the volume. Enter toggles mute. The default is 70%.
+
+The game includes a prepared sound bank. To rebuild it from the original packs, install numpy and miniaudio and run `python Tools/MakeSfx.py` with both pack folders beside the project. Spell samples come from 8 RPG Battle Magic SFX Free Samples. Ignis uses Monsters SFX Vol.1 by Riria/Ririsaurus.
 
 ## Spells and portals
 
-Each wizard starts with three distinct random spells from the pool below. The hand carries over between rounds. A new match deals new hands. Select the slot you want to replace, then walk into a purple portal. The portal disappears and gives you a different spell you did not already have. A maximum of three portals can be active. The first appears after 3–6 seconds. Further spawns are 4.5–8 seconds apart while space is available.
+Burn and bleed can run together. Repeated hits refresh the same effect without stacking it. Ward blocks new effects and damage ticks while active.
+
+Each wizard starts with three distinct random spells from the pool below. The hand carries over between rounds. A new match deals new hands. Click the HUD slot you want to replace or press its key, then walk into a purple portal. The portal disappears and gives you a different spell you did not already have. A maximum of three portals can be active. The first appears after 3–6 seconds. Further spawns are 4.5–8 seconds apart while space is available.
 
 | Spell | How it works |
 | --- | --- |
-| Fireball | Left-click for an immediate 14 damage shot. Tap its number to select, or hold the number for at least 0.2 seconds and release toward the cursor. Full charge takes 1.2 seconds and deals 42 damage. The charge meter shows power. |
-| Flame | Hold left-click to spray up to 110 pixels. Each hit deals 4 damage. |
-| Frost | Hold left-click to spray ice up to 124 pixels. Each hit deals 3 damage and slows movement for half a second. |
-| Shard | Click for a fast projectile that deals 11 damage. |
+| Fireball | Left-click for an immediate 14 damage shot. Tap its number to select, or hold the number for at least 0.2 seconds and release toward the cursor. Full charge takes 1.2 seconds and deals 42 damage. Only goblins are knocked back, with more force at higher charge. |
+| Flame | Hold left-click to spray up to 110 pixels. Each hit deals 4 damage and applies burn for 1 damage every half second for three ticks. |
+| Frost | Hold left-click to spray ice up to 124 pixels. Each hit deals 3 damage and slows movement for one second. |
+| Shard | Click for a fast projectile that deals 11 damage and causes bleeding for 2 damage every half second for three ticks. |
 | Strike | Click to mark the cursor position. A lightning strike deals 32 damage inside the ring after 0.58 seconds. |
 | Ward | Click for 0.87 seconds of protection. |
 

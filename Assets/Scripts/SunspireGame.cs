@@ -1,8 +1,5 @@
 using System;
 using UnityEngine;
-#if ENABLE_INPUT_SYSTEM
-using UnityEngine.InputSystem;
-#endif
 
 namespace Sunspire
 {
@@ -13,10 +10,13 @@ namespace Sunspire
         readonly byte[] buffer=new byte[Canvas.W*Canvas.H*4];
         ArenaView view;
         NetworkMatch network;
+        BattleAudio sounds;
         Texture2D surface;
         float accumulated;
-        Keys pendingA, pendingB;
+        Keys pending;
         Pointer pointer;
+        Vector3 lastMouse;
+        bool suppressCast;
 
         static Art LoadArt(string name)
         {
@@ -42,6 +42,11 @@ namespace Sunspire
             cam.cullingMask=0;
             Application.targetFrameRate=60;
             Application.runInBackground=true;
+            duel.unlocked=PlayerPrefs.GetInt("SanctumUnlocked",0)==1;
+            duel.saveUnlock=delegate { PlayerPrefs.SetInt("SanctumUnlocked",1); PlayerPrefs.Save(); };
+            duel.LoadControls(PlayerPrefs.GetString("MovementKeys","WASD"));
+            duel.saveControls=delegate(string map) { PlayerPrefs.SetString("MovementKeys",map); PlayerPrefs.Save(); };
+            sounds=new BattleAudio(duel,gameObject);
             network=new NetworkMatch(duel);
             view=new ArenaView(LoadArt);
             surface=new Texture2D(Canvas.W,Canvas.H,TextureFormat.RGBA32,false);
@@ -49,78 +54,68 @@ namespace Sunspire
             surface.wrapMode=TextureWrapMode.Clamp;
             Redraw();
         }
-        void OnDestroy() { network?.Dispose(); if(surface) Destroy(surface); }
+        void OnDestroy() { sounds?.Dispose(); network?.Dispose(); if(surface) Destroy(surface); }
         void OnApplicationFocus(bool focused)
         {
-            if(!focused && view!=null) { if(!network.Active) duel.Pause(); pendingA=pendingB=Keys.None; pointer=new Pointer(); Redraw(); }
+            if(!focused && view!=null) { if(!network.Active) duel.Pause(); pending=Keys.None; pointer=new Pointer(); Redraw(); }
         }
+        static KeyCode Code(char c) { return (KeyCode)(c>='A'?(int)KeyCode.A+c-'A':(int)KeyCode.Alpha0+c-'0'); }
         void ReadInput()
         {
-#if ENABLE_INPUT_SYSTEM
-            Keyboard k=Keyboard.current;
-            if(k==null) return;
-            bool Down(Key code) => k[code].isPressed || k[code].wasPressedThisFrame;
-            if(Down(Key.A)) pendingA|=Keys.Left;
-            if(Down(Key.D)) pendingA|=Keys.Right;
-            if(Down(Key.W)) pendingA|=Keys.Up;
-            if(Down(Key.S)) pendingA|=Keys.Down;
-            if(Down(Key.F)) pendingA|=Keys.Bolt;
-            if(Down(Key.G)) pendingA|=Keys.Strike;
-            if(Down(Key.H)) pendingA|=Keys.Ward;
-            if(Down(Key.LeftArrow)) pendingB|=Keys.Left;
-            if(Down(Key.RightArrow)) pendingB|=Keys.Right;
-            if(Down(Key.UpArrow)) pendingB|=Keys.Up;
-            if(Down(Key.DownArrow)) pendingB|=Keys.Down;
-            if(Down(Key.J)||Down(Key.Numpad1)) pendingB|=Keys.Bolt;
-            if(Down(Key.K)||Down(Key.Numpad2)) pendingB|=Keys.Strike;
-            if(Down(Key.L)||Down(Key.Numpad3)) pendingB|=Keys.Ward;
-            if(Down(Key.Enter)||Down(Key.NumpadEnter)) pendingA|=Keys.Enter;
-            if(Down(Key.Escape)) pendingA|=Keys.Back;
-            if(Down(Key.M)) pendingA|=Keys.Menu;
-            if(Down(Key.Digit1)) pendingA|=Keys.One;
-            if(Down(Key.Digit2)) pendingA|=Keys.Two;
-            if(k.f11Key.wasPressedThisFrame) Screen.fullScreen=!Screen.fullScreen;
-#else
+            if(duel.binding>=0) {
+                pending=Input.GetKeyDown(KeyCode.Escape)?Keys.Back:Keys.None;
+                foreach(char c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789")
+                    if(Input.GetKeyDown(Code(c))) { duel.Bind(c); break; }
+                return;
+            }
             bool Down(KeyCode code) => Input.GetKey(code)||Input.GetKeyDown(code);
-            if(Down(KeyCode.A)) pendingA|=Keys.Left;
-            if(Down(KeyCode.D)) pendingA|=Keys.Right;
-            if(Down(KeyCode.W)) pendingA|=Keys.Up;
-            if(Down(KeyCode.S)) pendingA|=Keys.Down;
-            if(Down(KeyCode.F)) pendingA|=Keys.Bolt;
-            if(Down(KeyCode.G)) pendingA|=Keys.Strike;
-            if(Down(KeyCode.H)) pendingA|=Keys.Ward;
-            if(Down(KeyCode.LeftArrow)) pendingB|=Keys.Left;
-            if(Down(KeyCode.RightArrow)) pendingB|=Keys.Right;
-            if(Down(KeyCode.UpArrow)) pendingB|=Keys.Up;
-            if(Down(KeyCode.DownArrow)) pendingB|=Keys.Down;
-            if(Down(KeyCode.J)||Down(KeyCode.Keypad1)) pendingB|=Keys.Bolt;
-            if(Down(KeyCode.K)||Down(KeyCode.Keypad2)) pendingB|=Keys.Strike;
-            if(Down(KeyCode.L)||Down(KeyCode.Keypad3)) pendingB|=Keys.Ward;
-            if(Down(KeyCode.Return)||Down(KeyCode.KeypadEnter)) pendingA|=Keys.Enter;
-            if(Down(KeyCode.Escape)) pendingA|=Keys.Back;
-            if(Down(KeyCode.M)) pendingA|=Keys.Menu;
-            if(Down(KeyCode.Alpha1)) pendingA|=Keys.One;
-            if(Down(KeyCode.Alpha2)) pendingA|=Keys.Two;
+            foreach(char c in duel.controls)
+                if((!duel.HasMenu || c>='A') && Down(Code(c))) pending|=duel.Direction(c);
+            if(Down(KeyCode.LeftArrow)) pending|=Keys.Left;
+            if(Down(KeyCode.RightArrow)) pending|=Keys.Right;
+            if(Down(KeyCode.UpArrow)) pending|=Keys.Up;
+            if(Down(KeyCode.DownArrow)) pending|=Keys.Down;
+            if(Down(KeyCode.Return)||Down(KeyCode.KeypadEnter)) pending|=Keys.Enter;
+            if(Down(KeyCode.Escape)) pending|=Keys.Back;
+            if(Down(KeyCode.M)) pending|=Keys.Menu;
+            if(Down(KeyCode.Alpha1)) pending|=Keys.One;
+            if(Down(KeyCode.Alpha2)) pending|=Keys.Two;
+            if(Down(KeyCode.Alpha3)) pending|=Keys.Three;
             if(Input.GetKeyDown(KeyCode.F11)) Screen.fullScreen=!Screen.fullScreen;
-#endif
         }
         void ReadPointer()
         {
-            if(!Application.isFocused || duel.lobby ||
-                (duel.mode!=ScreenMode.Duel && duel.mode!=ScreenMode.Countdown)) return;
+            if(!Application.isFocused) return;
             float scale=Mathf.Min(Screen.width/(float)Canvas.W,Screen.height/(float)Canvas.H);
             Vector3 m=Input.mousePosition;
             float x=(m.x-Screen.width*.5f)/scale+Canvas.W*.5f;
             float y=(Screen.height*.5f-m.y)/scale+Canvas.H*.5f;
+            bool click=Input.GetMouseButtonDown(0);
+            bool moved=m!=lastMouse;
+            lastMouse=m;
+            if(!Input.GetMouseButton(0)) suppressCast=false;
+            if(duel.HasMenu) {
+                pointer=new Pointer();
+                if(click) suppressCast=true;
+                if(moved || click) {
+                    Keys action=duel.MenuPointer(x,y,click);
+                    if(duel.lobby && action==Keys.Enter) network.Connect();
+                    else pending|=action;
+                }
+                return;
+            }
             bool inside=x>=0 && x<Canvas.W && y>=44 && y<387;
             pointer.aim=new V(Mathf.Clamp((int)x,1,767),Mathf.Clamp((int)y,44,386));
             duel.cursor=inside?pointer.aim:new V();
-            if(Input.GetKeyDown(KeyCode.Alpha1)) pointer.slot=1;
-            if(Input.GetKeyDown(KeyCode.Alpha2)) pointer.slot=2;
-            if(Input.GetKeyDown(KeyCode.Alpha3)) pointer.slot=3;
-            pointer.chargeKey=Input.GetKey(KeyCode.Alpha1)?1:Input.GetKey(KeyCode.Alpha2)?2:Input.GetKey(KeyCode.Alpha3)?3:0;
+            pointer.chargeKey=0;
+            for(int i=0;i<3;i++) {
+                KeyCode key=Code(duel.controls[4+i]);
+                if(Input.GetKeyDown(key)) pointer.slot=i+1;
+                if(Input.GetKey(key)) pointer.chargeKey=i+1;
+            }
+            if(click && duel.SpellClick(x,y,ref pointer,ref pending)) suppressCast=true;
             if(inside && Input.GetMouseButtonDown(1)) pointer.destination=pointer.aim;
-            if(inside && (Input.GetMouseButton(0)||Input.GetMouseButtonDown(0))) pointer.down=true;
+            if(inside && !suppressCast && (Input.GetMouseButton(0)||Input.GetMouseButtonDown(0))) pointer.down=true;
         }
         void Update()
         {
@@ -128,18 +123,10 @@ namespace Sunspire
             ReadPointer();
             if(network.Active)
             {
-                network.Update(pendingA|pendingB,pointer);
+                network.Update(pending,pointer);
                 pointer=new Pointer();
-                pendingA=pendingB=Keys.None;
+                pending=Keys.None;
                 accumulated=0;
-                Redraw();
-                return;
-            }
-            if(duel.mode==ScreenMode.Title && Input.GetKeyDown(KeyCode.Alpha3))
-            {
-                duel.choice=2;
-                duel.lobby=true;
-                pendingA=pendingB=Keys.None;
                 Redraw();
                 return;
             }
@@ -148,11 +135,11 @@ namespace Sunspire
             if(accumulated<delta) return;
             while(accumulated>=delta && !duel.lobby)
             {
-                duel.Step(pendingA,pendingB,pointer);
+                duel.Step(pending,pointer);
                 pointer.ClearEdges();
                 accumulated-=delta;
             }
-            pendingA=pendingB=Keys.None;
+            pending=Keys.None;
             pointer=new Pointer();
             if(duel.quit)
             {

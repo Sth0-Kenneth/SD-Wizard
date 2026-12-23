@@ -45,7 +45,7 @@ async function main() {
     await page.goto('http://127.0.0.1:'+srv.address().port+'/');
     await wait(()=>loaded,30000);
     await page.waitForTimeout(2700);
-    await page.click('canvas'); await press('3');
+    await page.click('canvas'); await press('2');
     await press('Delete');
     const address=new URL(process.argv[2]).host;
     for(const char of address) await press(char);
