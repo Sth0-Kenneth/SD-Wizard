@@ -5,7 +5,6 @@ trait Navigation
 {
     private array $paths=[[],[]];
 
-    // Squared distance from point to the closest point on a line segment.
     private static function segment2(array $a,array $b,float $x,float $y): float
     {
         $dx=$b['x']-$a['x']; $dy=$b['y']-$a['y'];

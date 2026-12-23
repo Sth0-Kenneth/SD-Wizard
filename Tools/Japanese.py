@@ -1,4 +1,3 @@
-"""Build the three UI text sizes from the Japanese translations."""
 from pathlib import Path
 from PIL import Image,ImageDraw,ImageFont
 

@@ -23,7 +23,6 @@ final class Sessions
         return strlen($key)>=32 && hash_equals($key,(string)($_SERVER['HTTP_X_SD_PROXY']??''));
     }
 
-    // A wizard pass cannot be used as an arcade socket ticket, or vice versa.
     public function wizardPass(string $hash): string
     {
         if (!$this->profile($hash)) throw new DomainException('not_authenticated');

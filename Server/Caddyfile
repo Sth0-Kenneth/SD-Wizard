@@ -1,4 +1,3 @@
-# Run Caddy on the Docker host. Only expose the public HTTPS service.
 (relay) {
     header_up X-SD-Proxy "{$SD_PROXY_KEY}"
     header_up X-Real-IP {remote_host}

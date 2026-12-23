@@ -1,4 +1,3 @@
-"""Package the Unity campaign project without local caches, builds or runtime binaries."""
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 

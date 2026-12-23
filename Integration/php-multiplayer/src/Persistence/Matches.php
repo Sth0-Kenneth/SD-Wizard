@@ -50,7 +50,6 @@ final class Matches
         return $row;
     }
 
-    // Only the internal room owner can submit a ring result or a forfeit.
     public static function commit(array $job): array
     {
         [$id,$user,$request,$version,$payload]=$job;

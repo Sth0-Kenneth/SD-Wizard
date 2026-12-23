@@ -51,7 +51,6 @@ final class Access
     }
     private function audit(string $event,string $ip): void
     {
-        // Never log request contents, room codes, passes or session hashes.
         if($this->allow('logs',30,60)) error_log('SD wizard '.$event.' '.substr(hash('sha256',$ip),0,12));
     }
     private function allow(string $key,int $limit,int $seconds): bool
@@ -95,7 +94,6 @@ final class Access
         if(!isset($p->ip) || !$this->allow('auth:'.$p->ip,20,60)) return false;
         if($this->mode!=='relay') {
             if($msg!=='guest') return false;
-            // Local guests are socket-bound and never receive reusable credentials.
             $id='guest:'.bin2hex(random_bytes(16));
         } else {
             if(!preg_match('/^auth ([A-F0-9]{12})$/D',$msg,$m)) return false;

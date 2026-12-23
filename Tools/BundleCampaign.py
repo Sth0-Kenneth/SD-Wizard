@@ -1,4 +1,3 @@
-"""Bundle the V2 Unity game, installer and short guide after BuildInstaller.ps1."""
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED, ZIP_STORED
 

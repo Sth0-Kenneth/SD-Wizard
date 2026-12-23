@@ -14,11 +14,6 @@ final class TurnStore
 {
     public function __construct(private PDO $pdo) {}
 
-    /**
-     * $userId comes from authentication, never from a client-supplied identity.
-     * $action is validated and normalized into a fixed field order beforehand.
-     * $apply validates rules and returns a NEW state without external side effects.
-     */
     public function accept(
         int $matchId,
         int $userId,
@@ -38,7 +33,6 @@ final class TurnStore
 
         $this->pdo->beginTransaction();
         try {
-            // All code that mutates this match must lock this row FIRST.
             $query = $this->pdo->prepare(
                 'SELECT state_json, state_version, status, game_type, rules_version FROM matches
                  WHERE id = ? FOR UPDATE'
@@ -57,8 +51,6 @@ final class TurnStore
                 throw new DomainException('not_a_player');
             }
 
-            // Check duplicates BEFORE status/version: a successful last move
-            // must remain retryable even after the match has finished.
             $query = $this->pdo->prepare(
                 'SELECT request_hash, receipt_json FROM match_actions
                  WHERE match_id = ? AND user_id = ? AND request_id = ?'
@@ -85,8 +77,6 @@ final class TurnStore
             }
 
             $state = json_decode($match['state_json'], true, 512, JSON_THROW_ON_ERROR);
-            // Validate turn ownership, move legality, resources, etc. here.
-            // The callback must not modify the live in-memory match object.
             $nextState = $apply($state, $userId, $action, $match['game_type'], $match['rules_version']);
             if (!is_array($nextState)) {
                 throw new RuntimeException('Rules must return an array state');

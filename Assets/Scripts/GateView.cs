@@ -104,7 +104,6 @@ namespace Sunspire
             Box(x-14,y-29,28*e.life/e.maximum,2,e.hurt>0?Paper:e.slow>0?Blue:Red);
         }
 
-        // Sort a separate draw list by ground contact, keeping simulation order intact.
         struct Layer { public float y; public int id; public V column; }
         readonly System.Collections.Generic.List<Layer> layers=new System.Collections.Generic.List<Layer>();
         void DrawActors(Duel g)

@@ -9,7 +9,6 @@ using UnityEngine;
 
 namespace Sunspire
 {
-    // The first six entries correspond to Spell. See Tools/MakeSfx.py for the mix.
     public enum Cue { Fireball, Flame, Frost, Shard, Strike, Ward, Charge, Roar, Volley, Breath, Dive, Land, Meteors, Defeat }
 
     public partial class Duel
@@ -30,7 +29,6 @@ namespace Sunspire
             if(setVolume!=null) setVolume(muted?0:volume);
             Sound(Cue.Shard);
         }
-        // Network duels receive authoritative frames, unlike the locally simulated campaign.
         public void FrameSounds(Wizard[] next)
         {
             if(lobby || players.Length!=2) return;
@@ -116,7 +114,6 @@ namespace Sunspire
             next[i]=ms+(cue==Cue.Flame || cue==Cue.Frost?295:65);
 #if DESKTOP
             lock(sync) {
-                // Alternate voices to let the previous cast fade naturally.
                 int voice=offsets[i]>=offsets[i+Count]?i:i+Count;
                 offsets[voice]=0;
             }
@@ -152,7 +149,6 @@ namespace Sunspire
     }
 
 #if DESKTOP
-    // Queue short PCM blocks so effects overlap without interrupting the game thread.
     sealed class WaveOutput : IDisposable
     {
         [StructLayout(LayoutKind.Sequential,Pack=2)]
@@ -203,7 +199,7 @@ namespace Sunspire
                 int index=0;
                 while(!stop) {
                     IntPtr h=headers[index];
-                    if((Marshal.ReadInt32(h,flags)&16)!=0) { Thread.Sleep(4); continue; } // WHDR_INQUEUE
+                    if((Marshal.ReadInt32(h,flags)&16)!=0) { Thread.Sleep(4); continue; }
                     mix(block);
                     Marshal.Copy(block,0,IntPtr.Add(h,size),block.Length);
                     if(waveOutWrite(handle,h,size)!=0) return;

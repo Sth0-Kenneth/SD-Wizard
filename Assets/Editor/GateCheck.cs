@@ -6,7 +6,6 @@ using UnityEngine;
 
 namespace Sunspire.Editor
 {
-    // Run via Tools/CheckGate.ps1 against a disposable LAN server on loopback.
     public static class GateCheck
     {
 
@@ -72,7 +71,6 @@ namespace Sunspire.Editor
             match.Update(input.confirm?Keys.Enter:input.keys,input.pointer);
         }
 
-        // Play using only regular controls and camera-relative pointer coordinates.
         public static GateInput Drive(Duel game)
         {
             Gate gate=game.gate;

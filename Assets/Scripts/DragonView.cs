@@ -56,8 +56,6 @@ namespace Sunspire
                 } else Diamond(x,y,4,0xff7355);
             }
         }
-        // Emberwing128 has four eight-frame actions per facing. Match the casts
-        // to the encounter timers while keeping the supplied 130 ms idle cadence.
         void Emberwing(Dragon d,int x,int y)
         {
             int row=0, frame=clock*5/39%8;

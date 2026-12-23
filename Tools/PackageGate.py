@@ -1,4 +1,3 @@
-"""Pack the Windows Outer Gate playtest with only the private LAN server files."""
 from argparse import ArgumentParser
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
@@ -6,7 +5,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 root = Path(__file__).resolve().parents[1]
 build = root / "Build"
 server = root / "Server"
-parser = ArgumentParser(description=__doc__)
+parser = ArgumentParser(description='Pack the Windows Outer Gate playtest with only the private LAN server files.')
 parser.add_argument("--unity", action="store_true", help="Package the Unity Windows player")
 parser.add_argument("--desktop-dir",type=Path,default=build)
 args = parser.parse_args()

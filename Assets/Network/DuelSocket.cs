@@ -11,7 +11,6 @@ using System.Threading.Tasks;
 
 namespace Sunspire
 {
-    // All Unity API calls stay on the main thread.
     public sealed class DuelSocket : IDisposable
     {
 #if UNITY_WEBGL && !UNITY_EDITOR

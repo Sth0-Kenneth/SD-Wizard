@@ -140,8 +140,6 @@ final class Lobby
             $this->listRooms();
             return;
         }
-        // A final move may have committed before the socket received its receipt.
-        // A finished match can only return an existing receipt, never accept another turn.
         if (!$r && $type==='game.action' && is_int($m['matchId']??null) &&
             is_string($m['requestId']??null) && is_int($m['expectedVersion']??null) && is_array($m['payload']??null)) {
             $past=Matches::load($id,$m['matchId']);
@@ -197,7 +195,6 @@ final class Lobby
         $this->save($r,$id,$m['requestId'],$m['expectedVersion'],$p);
     }
 
-    // A private loopback worker performs locking writes outside the simulation.
     private function save(Room $r,int $id,string $request,int $version,array $payload): void
     {
         $r->busy=true;

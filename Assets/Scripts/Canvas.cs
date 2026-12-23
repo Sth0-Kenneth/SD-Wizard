@@ -10,7 +10,6 @@ namespace Sunspire
         public Art(int w,int h,int[] pixels) { this.w=w; this.h=h; this.pixels=pixels; }
     }
 
-    // The two hosts share a fixed-resolution, point-sampled ARGB frame.
     public partial class Canvas
     {
         public const int W=768,H=432;
@@ -40,7 +39,6 @@ namespace Sunspire
         {
             return "Starfall-"+row+"-"+frame;
         }
-        // Apply the camera to world drawing only. The HUD stays at native resolution.
         protected V origin;
         protected float zoom=1;
         protected int ScreenX(int x) { return (int)Math.Floor((x-origin.x)/zoom); }

@@ -165,7 +165,6 @@ namespace Sunspire
             Text("P"+((player<0?i:player)+1),x,y-45,c);
             Diamond(x,y-33,3,c);
         }
-        // Distance along the jet to the near side of a circular obstacle.
         static float FlameLimit(V delta,V axis,float radius,float limit)
         {
             float along=delta.x*axis.x+delta.y*axis.y;
@@ -193,7 +192,6 @@ namespace Sunspire
             int[] ramp=ice?IceRamp:FireRamp;
             int range=ice?124:110;
             V axis=w.castTime==recent.ttl+(ice?8:10) ? w.castDir.Unit : recent.speed.Unit;
-            // A pair of live pulses fills one stream. Let its tail travel out on release.
             float start=18+Math.Max(0,8-recent.ttl)*7;
             float end=count>1?range:Math.Min(range,reach+13);
             foreach(V pillar in g.gate==null?Duel.Columns:g.gate.pillars) end=FlameLimit(pillar-w.pos,axis,19,end);
@@ -204,7 +202,6 @@ namespace Sunspire
             if(end<=start) return;
             V side=new V(-axis.y,axis.x);
             int phase=(clock/2+owner*11)%96;
-            // Draw overlapping two-pixel strips so diagonals keep an unbroken white core.
             for(int i=(int)start;i<end;i++)
             {
                 float t=(i-18)/(range-18f);

@@ -2,7 +2,6 @@
 declare(strict_types=1);
 namespace App\Games;
 
-// Both board games use pure transitions, so failed transactions can be retried.
 interface GameModule
 {
     public function start(): array;

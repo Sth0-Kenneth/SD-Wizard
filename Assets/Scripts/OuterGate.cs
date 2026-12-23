@@ -3,7 +3,6 @@ using System.Collections.Generic;
 
 namespace Sunspire
 {
-    // Local and LAN use the same 60 Hz simulation. No local clock, cursor or RNG in shared state.
     public struct GateInput
     {
         public Keys keys;
@@ -50,7 +49,6 @@ namespace Sunspire
         public static readonly V[] West={new V(610,515),new V(1030,762),new V(1450,460)};
         public static readonly V[] East={new V(2540,735),new V(2880,475),new V(3280,810),new V(3660,555)};
         public static readonly V[] Columns={new V(776,1178),new V(1272,1178),new V(776,1638),new V(1272,1638)};
-        // Solid scenery baked into EastRoad. Only actual columns stop spells.
         static readonly V[] WestObjects=Join(West,new V(280,481),new V(1180,481),new V(1790,481),
             new V(772,410),new V(772,820),new V(1140,392),new V(1140,829));
         static readonly V[] EastObjects=Join(East,new V(2300,481),new V(3160,481),new V(3700,468),
@@ -74,7 +72,6 @@ namespace Sunspire
         {
             float w=768*Zoom,h=432*Zoom;
             if(fighting) {
-                // Keep the wizard in the middle band and look slightly toward Ignis.
                 V delta=dragon.focus-p;
                 p.x+=Math.Max(-125,Math.Min(125,delta.x*.42f));
                 p.y+=Math.Max(-98,Math.Min(98,delta.y*.5f))-18;
@@ -105,7 +102,6 @@ namespace Sunspire
                 V d=p-c;
                 if(d.Length>=gap) continue;
                 p=c+d.Unit*gap;
-                // Project along the boundary if a bush meets the edge of the road.
                 if(!sanctum && (p.y<359 || p.y>882)) {
                     p.y=Math.Max(359,Math.Min(882,p.y));
                     p.x=c.x+(d.x<0?-1:1)*(float)Math.Sqrt(gap*gap-(p.y-c.y)*(p.y-c.y));
@@ -293,7 +289,6 @@ namespace Sunspire
         public static int ExchangeY(int row) { return 292+46*row; }
         public bool Exchanging { get { return mode==ScreenMode.Rest && gate!=null && players[Local].life>0 && AtPortal(Local); } }
 
-        // Mouse and keyboard share the same slot and action messages over LAN.
         public bool SpellClick(float x,float y,ref Pointer pointer,ref Keys keys)
         {
             if(HasMenu || mode==ScreenMode.RoundOver) return false;
@@ -503,7 +498,6 @@ namespace Sunspire
                 return;
             }
             V direction=(goal-e.pos).Unit;
-            // Duck behind nearby cover between throws when a wizard is casting at us.
             Wizard focus=players[target];
             V facing=focus.castDir.Unit;
             bool threatened=focus.castTime>0 || focus.charge>0;
@@ -519,7 +513,6 @@ namespace Sunspire
                 }
             }
             if(!hiding && Array.Exists(gate.Obstacles,p=>Navigation.SegmentDistance(e.pos,goal,p)<Navigation.GateGap)) {
-                // Move toward a visible tangent rather than pushing against the pillar.
                 foreach(V p in gate.Obstacles) {
                     if(Navigation.SegmentDistance(e.pos,goal,p)>=Navigation.GateGap) continue;
                     V side=new V(-direction.y,direction.x);

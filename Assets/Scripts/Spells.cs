@@ -5,13 +5,12 @@ namespace Sunspire
 {
     public enum Spell { Fireball, Flame, Frost, Shard, Strike, Ward }
 
-    // Move and slot are one-shot commands. Aim and left button are continuous.
     public struct Pointer
     {
         public V aim, destination;
-        public int slot; // 1..3, zero leaves selection unchanged
+        public int slot;
         public bool down;
-        public int chargeKey; // held number, independent of the click and selection edge
+        public int chargeKey;
         public void ClearEdges() { destination=new V(); slot=0; }
     }
 
@@ -37,7 +36,6 @@ namespace Sunspire
             foreach(V c in pillars??Duel.Columns) if(SegmentDistance(a,b,c)<gap-.01f) return false;
             return true;
         }
-        // Route right-click orders around the current room's pillars.
         public static void Plot(Wizard w,V target,V[] pillars=null,Gate gate=null)
         {
             int gap=gate==null?DuelGap:GateGap;

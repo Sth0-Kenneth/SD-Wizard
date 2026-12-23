@@ -23,7 +23,6 @@ final class Room
         if ($this->match) {
             if ($this->ring) {
                 $state=$this->ring->view();
-                // Wait for the result transaction before announcing a winner.
                 $state['winner']=$this->match['state']['winner'];
             } else {
                 $state=Matches::rules($this->game)->viewFor($this->match['state'],$seat);

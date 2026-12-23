@@ -1,4 +1,3 @@
-// End-to-end smoke test on the actual Unity player. Requires playwright-core and Chrome.
 const {chromium}=require('playwright-core');
 const fs=require('node:fs'),http=require('node:http'),path=require('node:path');
 const assert=require('node:assert/strict');

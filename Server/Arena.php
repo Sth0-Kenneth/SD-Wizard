@@ -3,8 +3,6 @@ declare(strict_types=1);
 
 require_once __DIR__.'/Navigation.php';
 
-// This is the authoritative network simulation. One tick is 1/60 s.
-// The public fields are the wire format consumed by Unity's NetworkMatch.
 final class Arena
 {
     use Navigation;

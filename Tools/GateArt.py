@@ -1,4 +1,3 @@
-"""Temporary Outer Gate sprites. Draw separate 22px layers, export nearest at 2x."""
 from pathlib import Path
 from PIL import Image,ImageDraw
 

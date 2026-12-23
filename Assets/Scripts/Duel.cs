@@ -51,7 +51,6 @@ namespace Sunspire
         public bool lightning;
     }
 
-    // Coordinates are measured from the top left. One step is 1/60 second.
     public partial class Duel
     {
         public static readonly V[] Columns={new V(256,152),new V(512,152),new V(256,312),new V(512,312)};
@@ -261,7 +260,6 @@ namespace Sunspire
         public int SettingsChoice { get { return CampaignChoice+1; } }
         public int CampaignChoice { get { return networkAvailable?2:1; } }
 #if DESKTOP
-        // Deterministic opponent for combat tests and captured demos.
         internal Keys? scriptedOpponent;
 #endif
         public void Step(Keys first,Pointer pointer=default(Pointer))
@@ -419,7 +417,6 @@ namespace Sunspire
                 }
                 charge=w.charge;
                 w.charge=0;
-                // A quick number tap only selects. Mouse clicks launch a basic shot.
                 if(!tap && (charge==0 || (charge<12 && !w.autoAim))) return;
             }
             else if(!down || (!tap && kind!=Spell.Flame && kind!=Spell.Frost)) return;
@@ -472,7 +469,6 @@ namespace Sunspire
                 }
             }
         }
-        // Refresh duration without resetting the half-second damage cadence.
         static int Refresh(int timer) { return timer==0?90:61+(timer-1)%30; }
         static int TickEffects(ref int bleed,ref int burn)
         {
@@ -510,7 +506,6 @@ namespace Sunspire
                 int damage=TickEffects(ref e.bleed,ref e.burn);
                 if(damage>0) HitGoblin(e,damage,false);
             }
-            // Advance both sides before resolving hits. Sweep relative motion for crossing spells.
             foreach(Shot s in shots)
             {
                 s.pos+=s.speed;

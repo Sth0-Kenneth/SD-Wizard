@@ -1,4 +1,3 @@
-"""Assemble animation sheets, sprite cells and a layered arena from the local source packs."""
 from pathlib import Path
 import math, random
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -54,7 +53,6 @@ def shade(x,y,a,b):
 for y in range(0,432,32):
     for x in range(0,768,32):
         put(crop(field,rng.randrange(8)*32,rng.randrange(4)*32,32,32),x,y)
-# Stone courses and broken edges from the 16 px cobbles
 def paver(r,g,b):
     if b<50:return (72,149,86)
     return stone[3 if r<110 else 4 if r<122 else 5 if r<129 else 6 if r<140 else 7]
@@ -67,7 +65,6 @@ for y in range(80,384,16):
             cell=crop(paving,rng.randrange(4)*16,rng.randrange(8,12)*16,16,16)
             if dist>0: cell=crop(paving,pick([2,3,8,10])*16,pick([10,11,12])*16,16,16)
             put(cell,x,y)
-# Central inlaid sun compass
 cx,cy=384,232
 for r,c in [(67,'#336953'),(65,'#48596b'),(63,'#c1ceb1'),(61,'#7e9491'),(53,'#506578'),(51,'#a6b6aa'),(49,'#667d86'),(44,'#708a8e')]:
     oval(cx,cy,r,r,c)
@@ -83,7 +80,6 @@ for i in range(0,32,4):
     draw.polygon([tip,radial(i+2,14),(cx,cy)],'#9c9f85')
 for r,c in [(11,'#475967'),(8,'#f8d58d'),(5,'#51938b')]:
     draw.polygon([radial(i,r) for i in range(0,32,8)],c)
-# Botanical clusters and wildflowers
 bushes=[crop(plants,*p) for p in [(36,195,26,25),(95,192,32,32),(155,186,40,40),(215,183,49,46),(345,185,46,45)]]
 trees=[crop(plants,*p) for p in [(22,14,116,140),(160,14,100,140),(294,25,81,129)]]
 def shrub(x,y):
@@ -97,7 +93,6 @@ for _ in range(88):
         u,v=x+rng.randint(-7,7),y+rng.randint(-6,6)
         draw.line((u,v,u,v+3),'#236450')
         draw.line((u-1,v,u+1,v),pick(['#fff4ae','#f9bd66','#bfe98c','#a6d768']))
-# Boundary wall, corner towers, pennants
 for x in range(0,768,64):
     put(crop(wall,32,38,64,56),x,21)
     put(crop(wall,32,38,64,56),x,380)
@@ -124,12 +119,10 @@ for x in [112,256,512,656]:
     draw.polygon([(x,50),(x+2,60),(x+7,62),(x+2,64),(x,75),(x-2,64),(x-7,62),(x-2,60)],'#fff2b3')
     shrub(x-35,87)
     shrub(x+35,84)
-# Render the campaign floor with its own pair of pillar shadows.
 base=ground.copy()
 for x in [256,512]:
     for y in [152,312]:
         shade(x,y+9,25,10)
-# Light falloff in steps around the outside
 for y in range(432):
     for x in range(768):
         d=min(x,767-x,(y-30)*1.15,(411-y)*1.15)
@@ -145,7 +138,6 @@ for x in [256,512]:
 shade(324,183,25,10)
 shade(444,299,25,10)
 save(ground,'OuterGate')
-# Individual cover and spell sprites
 pillar=blank(48,64)
 pillar.alpha_composite(crop(props,350,215,36,38),(6,26))
 pillar.alpha_composite(crop(props,350,172,36,27),(6,0))
@@ -162,8 +154,6 @@ spell=read(src/'Starfall'/'Starfall.png')
 save(spell,'Starfall')
 for name,row,col in [('Bolt',2,10),('Strike',11,6),('Ward',13,6),('Burst',2,14),('Portal',15,7),('Flame',0,8),('Shard',9,8)]:
     save(crop(spell,col*64,row*64,64,64),name)
-# Frost.png is authored independently by Tools/Frost.py.
-# Gold title with a stepped contour and a dark extruded edge
 mask=Image.new('L',(480,90))
 md=ImageDraw.Draw(mask)
 font=ImageFont.truetype('C:/Windows/Fonts/georgiab.ttf',62)

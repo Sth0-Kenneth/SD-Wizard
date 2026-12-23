@@ -155,7 +155,6 @@ namespace Sunspire
         void Redraw()
         {
             view.Draw(duel);
-            // Bottom-up RGBA works on both the browser and native graphics backends.
             const int stride=Canvas.W*4;
             for(int y=0;y<Canvas.H;y++)
             {

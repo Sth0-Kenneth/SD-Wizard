@@ -7,7 +7,7 @@ namespace Sunspire
 {
     public sealed class NetworkMatch : IDisposable
     {
-#pragma warning disable 0649 // Packet fields are assigned by the JSON reader.
+#pragma warning disable 0649
         [Serializable] class Packet
         {
             public string type="", code="", error="";

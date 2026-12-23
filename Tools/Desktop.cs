@@ -10,7 +10,6 @@ using Input=System.Windows.Forms.Keys;
 
 namespace Sunspire
 {
-    // Portable Windows host for testing without an active Unity Editor.
     sealed class Desktop : Form
     {
         readonly ArenaView view=new ArenaView(LoadArt);

@@ -206,7 +206,6 @@ namespace Sunspire
             string result;
             return japanese && Japanese.TryGetValue(s,out result)?result:s;
         }
-        // The atlas contains only the characters used by the game, in Unicode order.
         static readonly string JapaneseChars=BuildChars();
         static string BuildChars()
         {

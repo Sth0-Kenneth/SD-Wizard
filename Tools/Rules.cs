@@ -175,7 +175,6 @@ namespace Sunspire
         }
         public static void CheckOutput()
         {
-            // Exercise waveOut without changing the system volume or making noise.
             using(var signaled=new System.Threading.ManualResetEvent(false)) {
                 int calls=0;
                 using(var device=new WaveOutput(block=>{

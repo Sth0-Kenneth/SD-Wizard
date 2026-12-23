@@ -1,4 +1,3 @@
-"""Package only game runtime files, the PHP server source and its licensed dependencies."""
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 
@@ -28,7 +27,6 @@ for src,name in files(root/'Server','Server/'):
 for name in ('php.exe','php8ts.dll','libcrypto-3-x64.dll','libssl-3-x64.dll','license.txt','readme-redist-bins.txt'):
     server.append((root/'Server/runtime'/name,'Server/runtime/'+name))
 
-# Copy only the integration's source files. Never ship a live .env or a database.
 relay=root.parent/'php-multiplayer'
 if not (relay/'compose.yaml').exists():
     relay=root/'Integration/php-multiplayer'

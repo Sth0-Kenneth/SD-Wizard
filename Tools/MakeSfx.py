@@ -1,4 +1,3 @@
-"""Prepare the two local sound packs. Requires numpy and miniaudio."""
 from pathlib import Path
 import sys, struct
 import numpy as np
@@ -25,13 +24,11 @@ def layer(a,b,gain):
     return a
 
 def spray(a):
-    # Even out the source decay, then crossfade adjacent pulses at 300-350 ms.
     window=round(rate*.07)
     rms=np.sqrt(np.convolve(a*a,np.ones(window)/window,mode="same"))
     t=np.arange(len(a))/rate
     return a/np.maximum(rms,.045)*np.minimum(1,t/.045)*np.clip((.58-t)/.23,0,1)
 
-# Sequence matches Cue in Sound.cs. Short sustained casts have overlapping tails.
 cues=[
     cut("04",1.06,speed=1.12),
     spray(layer(cut("04",.58,.18,1.05),cut("25",.54,.12,1.3),.5)),

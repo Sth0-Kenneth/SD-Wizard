@@ -1,4 +1,3 @@
-// Requires an isolated Pixel Relay fixture. Uses disposable users only.
 import assert from 'node:assert/strict';
 import {randomBytes} from 'node:crypto';
 const secure=process.argv.includes('--tls');

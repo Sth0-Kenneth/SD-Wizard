@@ -7,7 +7,6 @@ use PDO;
 
 final class Connection
 {
-    // Docker Desktop may restart all containers together before MySQL accepts connections.
     public static function waitForDatabase(): PDO
     {
         for ($i=0; ; ++$i) {
@@ -35,7 +34,6 @@ final class Connection
             PDO::ATTR_PERSISTENT => false,
             PDO::ATTR_TIMEOUT => 3,
         ]);
-        // Explicit choice for this application's transaction connections.
         $pdo->exec('SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED');
         $pdo->exec('SET SESSION innodb_lock_wait_timeout = 3');
         return $pdo;

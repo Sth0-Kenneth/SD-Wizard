@@ -1,4 +1,3 @@
-// Node 22+ integration test. Start Server/server.php on loopback first.
 import assert from 'node:assert/strict';
 const url=process.argv[2]||'ws://127.0.0.1:8787/duel';
 const clients=[];

@@ -33,7 +33,6 @@ function reject(TcpConnection $c,string $reason):void {
     if(!empty($c->context->closing)) return;
     $c->context->closing=true;
     $c->send(json_encode(['type'=>'error','error'=>$reason]));
-    // Give the peer time to receive the final status while draining in-flight inputs.
     Timer::delay(0.15,static fn()=>$c->close("\x88\x02\x03\xe8",true));
 }
 function newCode(array $rooms):string {
@@ -122,7 +121,6 @@ $server->onMessage=static function(TcpConnection $c,$msg) use (&$rooms,$access) 
         if($mx) $p->move=['x'=>$mx,'y'=>$my];
         if($ax) $p->aim=['x'=>$ax,'y'=>$ay];
     } elseif(preg_match('/^i ([0-9]{1,3})$/D',$msg,$m) && (int)$m[1]<=127) {
-        // Preserve a tap even if press and release arrive within the same tick.
         $p->mask=(int)$m[1];
         $p->pressed|=$p->mask;
     } elseif(!$room->gate && $msg==='again' && $room->game?->mode===Arena::RESULT) {
@@ -171,7 +169,6 @@ $server->onWorkerStart=static function() use (&$rooms,&$clients,$ip,$port,$acces
                     $p->move=null;
                 }
                 if($room->gate) {
-                    // Ordered LAN frames drive the same campaign simulation on both PCs.
                     $packet=['type'=>'gateTick','ticks'=>++$room->frame];
                     foreach($inputs as $i=>$input) {
                         $packet[$i===0?'first':'second']=[

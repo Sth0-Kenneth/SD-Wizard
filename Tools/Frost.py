@@ -1,4 +1,3 @@
-"""Author the Frost slot icon with the PixelForge pixel-art skill."""
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path.home()/".codex/skills/pixel-art"))
